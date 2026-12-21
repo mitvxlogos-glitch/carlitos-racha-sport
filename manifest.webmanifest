@@ -1,0 +1,18 @@
+{
+  "name": "Carlitos Racha Sport",
+  "short_name": "Carlitos Racha",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b0d10",
+  "theme_color": "#0b0d10",
+  "description": "Análisis deportivo manual con EV, Kelly y control de banca.",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+CARLITOS RACHA SPORT — MODO MANUAL
+
+Archivos:
+- index.html: aplicación web.
+- manifest.webmanifest: configuración instalable PWA.
+- sw.js: caché offline después de primera visita.
+- icon.svg: icono.
+
+Uso:
+1. Publica el contenido de esta carpeta en un hosting HTTPS estático.
+2. Abre la URL desde Chrome en Android.
+3. Menú ⋮ > Instalar aplicación / Añadir a pantalla de inicio.
+4. Abre la app desde el icono.
+
+Los datos se guardan en el almacenamiento local del navegador/dispositivo. Usa Cuenta > Descargar respaldo para guardar una copia.
+
+Limitaciones honestas:
+- No consulta API ni casas de apuestas; ingreso manual.
+- La probabilidad la introduce el usuario.
+- El cálculo de calibración sin margen usa todas las cuotas introducidas en el campo correspondiente. Para mercados de 3 vías, ingresa las 3 cuotas.
+- El generador de combinadas multiplica las probabilidades estimadas suponiendo independencia; rechaza dos selecciones del mismo partido, pero no puede detectar toda correlación entre mercados.
+- Esto es una PWA web; no es un APK firmado ni está publicada todavía.
