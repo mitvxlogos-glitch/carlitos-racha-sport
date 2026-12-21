@@ -1,9 +1,84 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b0d10"><meta name="description" content="CARLITOS RACHA SPORT Motor 3.0"><title>CARLITOS RACHA SPORT · Motor 3.0</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg"><style>
-:root{color-scheme:dark;--bg:#0b0d10;--card:#151a23;--line:#2b3442;--gold:#e0b84c;--green:#10b981;--red:#f87171;--muted:#9ba6b5;--txt:#f4f5f7}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:14px system-ui;padding:0 0 86px}header{position:sticky;top:0;background:#11151dee;border-bottom:1px solid var(--line);padding:14px;z-index:3;display:flex;justify-content:space-between;align-items:center}.brand{color:var(--gold);font-weight:900;letter-spacing:.6px}.version{font-size:11px;color:var(--green);border:1px solid #17684e;padding:6px 9px;border-radius:20px}main{max-width:850px;margin:auto;padding:14px}.hero,.card{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:15px;margin-bottom:12px}.hero{background:linear-gradient(130deg,#28200e,#151a23 70%);border-color:#665321}.hero h1{margin:0 0 5px;font-size:21px}.muted,small{color:var(--muted);font-size:11px;line-height:1.5}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.metric{font-size:22px;font-weight:850;color:var(--gold)}.field{display:grid;gap:5px;margin:10px 0}.field label{font-size:11px;color:var(--muted)}input,select{width:100%;padding:11px;background:#0c1016;border:1px solid #384354;border-radius:9px;color:white;font:inherit}.btn,button{background:var(--gold);color:#17130a;border:0;border-radius:9px;padding:11px 14px;font-weight:800;cursor:pointer}.secondary{background:#242d3a;color:white;border:1px solid #465266;margin:8px 5px 0 0}.tabs{position:fixed;bottom:0;left:0;right:0;display:flex;overflow:auto;gap:5px;background:#11151df5;border-top:1px solid var(--line);padding:8px max(8px,calc((100vw - 850px)/2)) max(8px,env(safe-area-inset-bottom));z-index:4}.tabs button{flex:1;min-width:max-content;background:transparent;color:var(--muted);font-size:11px}.tabs button.active{color:var(--gold);background:#302713}.page[hidden]{display:none}.item{background:#0d1219;border:1px solid var(--line);border-radius:11px;padding:11px;margin:8px 0}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.between{justify-content:space-between}.pill{font-size:10px;padding:4px 8px;border-radius:20px;background:#273140}.good{color:#8de4bf}.bad{color:#ffb2b8}.notice{padding:11px;border-radius:10px;margin-top:10px;background:#252b35;line-height:1.6;font-size:12px}.notice.good{background:#10271f;border:1px solid #17684e}.notice.bad{background:#2b171a;border:1px solid #71353a}.stats{font-size:11px;margin:7px 0;color:#d6dbe3}.check{display:block;margin:8px 0;font-size:12px}.check input{width:auto}.mutedbox{padding:10px;background:#111720;border-radius:9px;color:var(--muted);font-size:11px;line-height:1.5}h2{font-size:15px;margin:0 0 10px}@media(min-width:650px){main{padding-top:20px}.hero h1{font-size:25px}}
-</style></head><body><header><div><div class="brand">CARLITOS RACHA SPORT</div><small>Motor de análisis deportivo</small></div><span class="version">MOTOR 3.0</span></header><main>
-<section class="page" id="home"><div class="hero"><h1>Valor real. Datos verificables.</h1><p class="muted">Motor de evaluación transparente para fútbol y baloncesto. No inventa partidos, cuotas ni probabilidades.</p></div><div class="grid"><div class="card"><small>Bankroll</small><div class="metric" id="bankDisplay">100 u</div></div><div class="card"><small>Balance neto</small><div class="metric" id="netDisplay">0 u</div></div><div class="card"><small>ROI / Yield</small><div class="metric" id="yieldDisplay">0%</div></div><div class="card"><small>Exposición diaria</small><div class="metric" id="exposureDisplay">0 u</div></div></div><div class="card"><h2>Control del motor</h2><p class="muted">Picks aprobados hoy: <b id="approvedDisplay">0</b></p><div class="mutedbox">La aprobación comprueba fórmulas y calidad de los datos ingresados. La probabilidad estimada sigue siendo manual hasta integrar un modelo estadístico y fuentes de datos autorizadas.</div></div><div class="card"><h2>Ocho módulos</h2><p class="muted">Comparador de casas · Detector de valor · Estadísticas · Comparador de líneas · EV/Kelly · Combinadas · Control de resultados · Auditoría y calibración.</p></div></section>
-<section class="page" id="picks" hidden><div class="card"><h2>Evaluar pick</h2><div class="field"><label>Partido</label><input id="eventInput" placeholder="Ej. Orlando Magic vs Sacramento Kings"></div><div class="grid"><div class="field"><label>Deporte</label><select id="sportInput"><option>Baloncesto</option><option>Fútbol</option></select></div><div class="field"><label>Mercado</label><select id="marketInput"><option>Total puntos/goles</option><option>Ganador / ML</option><option>Hándicap</option><option>Ambos anotan</option><option>Primer tiempo</option><option>Córners</option><option>Otro</option></select></div></div><div class="field"><label>Selección exacta</label><input id="selectionInput" placeholder="Ej. Under 213.5"></div><div class="grid"><div class="field"><label>Cuota decimal</label><input id="oddsInput" type="number" min="1.01" step=".01" placeholder="2.30"></div><div class="field"><label>Probabilidad estimada (%)</label><input id="probInput" type="number" min="1" max="99" step=".1" placeholder="46.7"></div></div><div class="grid"><div class="field"><label>Casa de apuestas</label><select id="bookInput"><option>Bet365</option><option>Betano</option><option>1xBet</option><option>William Hill</option><option>Otra</option></select></div><div class="field"><label>Línea de referencia de mercado</label><input id="marketLineInput" type="number" step=".5" placeholder="217.5"></div></div><div class="field"><label>Línea de tu selección</label><input id="lineInput" placeholder="Ej. Under 213.5"></div><div class="field"><label>Fuente verificable / referencia</label><input id="sourceInput" placeholder="URL o nombre de fuente y mercado"></div><div class="field"><label>Fecha y hora de consulta de cuota</label><input id="timeInput" type="datetime-local"></div><button class="btn" id="evaluateBtn">Auditar y evaluar</button><div id="evalResult"></div></div><div class="card"><h2>Auditoría de picks</h2><div id="pickList"></div></div></section>
-<section class="page" id="combos" hidden><div class="card"><h2>Generador de combinadas</h2><p class="muted">Solo picks aprobados, máximo tres selecciones y sin dos mercados del mismo partido. La probabilidad conjunta supone independencia y no es fiable si existe correlación.</p><div id="comboChoices"></div><button class="btn" id="comboBtn">Generar combinada</button><div id="comboResult"></div></div><div class="card"><h2>Combinadas evaluadas</h2><div id="comboList"></div></div></section>
-<section class="page" id="results" hidden><div class="card"><h2>Resultados y balance</h2><div id="historyList"></div></div></section>
-<section class="page" id="settings" hidden><div class="card"><h2>Gestión de banca</h2><div class="field"><label>Bankroll (unidades)</label><input id="bankInput" type="number" min="1" step=".01"></div><div class="field"><label>Fracción Kelly (0.25 = cuarto Kelly)</label><input id="kellyInput" type="number" min=".01" max=".5" step=".01"></div><div class="field"><label>Exposición máxima diaria (%)</label><input id="capInput" type="number" min=".5" max="10" step=".5"></div><div class="field"><label>Stake máximo por pick (u)</label><input id="maxInput" type="number" min=".1" step=".1"></div><button class="btn" id="saveSettings">Guardar límites</button></div><div class="card"><h2>Respaldo</h2><button class="secondary" id="exportBtn">Exportar respaldo</button><label class="secondary" for="restoreInput">Restaurar respaldo</label><input id="restoreInput" type="file" accept="application/json" hidden></div><div class="mutedbox">Estado de integración: modo de ingreso manual. APIs deportivas y cuotas en tiempo real todavía no están conectadas. No pegues claves secretas en la aplicación pública.</div></section>
-</main><nav class="tabs"><button data-page="home" class="active">Inicio</button><button data-page="picks">Auditoría</button><button data-page="combos">Combinadas</button><button data-page="results">Resultados</button><button data-page="settings">Banca</button></nav><script src="motor3.js"></script><script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(err=>console.error("PWA:",err)));}</script></body></html>
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0d12"><meta name="description" content="CARLITOS RACHA SPORT — análisis y control deportivo">
+<link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg">
+<title>CARLITOS RACHA SPORT</title><link rel="stylesheet" href="./app.css">
+</head>
+<body>
+<header class="topbar">
+ <a class="brand" href="#" aria-label="Inicio"><span class="brand-mark">CR</span><span>CARLITOS <b>RACHA SPORT</b><small>SPORTS INTELLIGENCE</small></span></a>
+ <div class="top-actions"><span class="live-dot"></span><span class="top-label">MOTOR 1.0</span><button class="icon-btn" id="installBtn" hidden aria-label="Instalar aplicación">⇩</button></div>
+</header>
+<main class="shell">
+ <section class="hero">
+  <div><p class="eyebrow">CENTRO DE ANÁLISIS DEPORTIVO</p><h1>Decisiones basadas<br><em>en datos.</em></h1><p class="hero-copy">Evalúa mercados, compara cuotas y controla tus resultados en un solo lugar.</p></div>
+  <div class="hero-mark">CR<span>+</span></div>
+ </section>
+ <section class="metric-grid" aria-label="Resumen de banca">
+  <article class="metric-card"><span>BANCA ACTUAL</span><strong id="bankMetric">100.00 u</strong><small id="bankSub">Banca inicial</small></article>
+  <article class="metric-card"><span>RESULTADO NETO</span><strong id="profitMetric">0.00 u</strong><small>Historial liquidado</small></article>
+  <article class="metric-card"><span>ROI</span><strong id="roiMetric">0.0%</strong><small>Sobre stake liquidado</small></article>
+  <article class="metric-card"><span>PICKS PENDIENTES</span><strong id="pendingMetric">0</strong><small>Por resolver</small></article>
+ </section>
+ <nav class="nav-tabs" aria-label="Secciones">
+  <button class="nav-tab active" data-view="dashboard">Resumen</button><button class="nav-tab" data-view="analysis">Analizar pick</button><button class="nav-tab" data-view="combos">Combinadas</button><button class="nav-tab" data-view="history">Historial</button><button class="nav-tab" data-view="settings">Ajustes</button>
+ </nav>
+ <section class="view active" id="view-dashboard">
+  <div class="section-head"><div><p class="eyebrow">PANEL PRINCIPAL</p><h2>Tu actividad</h2></div><button class="primary-btn" data-go="analysis">＋ Nuevo análisis</button></div>
+  <div class="dashboard-grid">
+   <article class="panel"><div class="panel-head"><h3>Últimos análisis</h3><span class="muted" id="pickCount">0 registros</span></div><div id="recentPicks" class="empty-state">Aún no tienes picks. Crea tu primer análisis para comenzar.</div></article>
+   <article class="panel"><div class="panel-head"><h3>Rendimiento</h3><span class="muted">Acumulado</span></div><div class="performance" id="performance"><div><span>Ganadas</span><b id="wonCount">0</b></div><div><span>Perdidas</span><b id="lostCount">0</b></div><div><span>Anuladas</span><b id="voidCount">0</b></div></div><div class="progress-track"><span id="winBar"></span></div><p class="muted" id="winRate">Tasa de acierto: sin resultados</p></article>
+  </div>
+  <article class="panel notice-panel"><div class="notice-icon">i</div><div><b>Transparencia del motor</b><p>Esta versión registra datos que ingresas y calcula EV, probabilidad de equilibrio y stake. No descarga partidos, estadísticas ni cuotas en vivo. La probabilidad debe venir de tu propio análisis o de una fuente verificable.</p></div></article>
+ </section>
+ <section class="view" id="view-analysis" hidden>
+  <div class="section-head"><div><p class="eyebrow">EVALUACIÓN INDIVIDUAL</p><h2>Analizar un pick</h2></div></div>
+  <form id="analysisForm" class="panel form-panel">
+   <div class="form-grid">
+    <label class="field wide"><span>Partido o evento</span><input id="event" required maxlength="100" placeholder="Ej. Charlotte Hornets vs Philadelphia 76ers"></label>
+    <label class="field"><span>Deporte</span><select id="sport"><option>Baloncesto</option><option>Fútbol</option><option>Tenis</option><option>Otro</option></select></label>
+    <label class="field"><span>Competición</span><input id="league" maxlength="60" placeholder="NBA, Premier League…"></label>
+    <label class="field"><span>Mercado</span><select id="market"><option>Total puntos/goles</option><option>Ganador / Moneyline</option><option>Hándicap</option><option>Ambos equipos anotan</option><option>Primer tiempo</option><option>Córners</option><option>Otro</option></select></label>
+    <label class="field"><span>Selección</span><input id="selection" required maxlength="100" placeholder="Ej. Under 215.5"></label>
+    <label class="field"><span>Cuota decimal</span><input id="odds" required type="number" min="1.01" max="1000" step="0.01" placeholder="2.30"></label>
+    <label class="field"><span>Probabilidad estimada (%)</span><input id="probability" required type="number" min="0.1" max="99.9" step="0.1" placeholder="46.7"></label>
+    <label class="field"><span>Casa de apuestas</span><select id="book"><option>Bet365</option><option>Betano</option><option>1xBet</option><option>William Hill</option><option>Otra</option></select></label>
+    <label class="field"><span>Cuota de referencia (otra casa)</span><input id="referenceOdds" type="number" min="1.01" step="0.01" placeholder="Opcional"></label>
+    <label class="field"><span>Línea de tu pick</span><input id="pickLine" placeholder="Ej. Under 213.5"></label>
+    <label class="field"><span>Línea de mercado</span><input id="marketLine" placeholder="Ej. 217.5"></label>
+    <label class="field"><span>Fuente / enlace de datos</span><input id="source" required maxlength="180" placeholder="URL o referencia consultada"></label>
+    <label class="field"><span>Fecha y hora de consulta</span><input id="quotedAt" required type="datetime-local"></label>
+   </div>
+   <div class="form-note">La probabilidad estimada no se verifica automáticamente. Ingresa una estimación sustentada y una fuente identificable.</div>
+   <button class="primary-btn full" type="submit">Evaluar pick</button>
+   <div id="analysisResult" aria-live="polite"></div>
+  </form>
+ </section>
+ <section class="view" id="view-combos" hidden>
+  <div class="section-head"><div><p class="eyebrow">SELECCIÓN MÚLTIPLE</p><h2>Generador de combinadas</h2></div></div>
+  <article class="panel"><p class="muted">Selecciona picks aprobados que aún no estén liquidados. Máximo 3 selecciones. La probabilidad conjunta supone independencia; no uses mercados correlacionados.</p><div id="comboOptions" class="empty-state">Primero debes registrar picks aprobados.</div><button class="primary-btn full" id="buildCombo">Calcular combinada</button><div id="comboResult" aria-live="polite"></div></article>
+  <article class="panel"><div class="panel-head"><h3>Combinadas guardadas</h3></div><div id="comboSaved" class="empty-state">Todavía no hay combinadas.</div></article>
+ </section>
+ <section class="view" id="view-history" hidden>
+  <div class="section-head"><div><p class="eyebrow">SEGUIMIENTO</p><h2>Historial de picks</h2></div><button class="secondary-btn" id="exportBtn">Exportar CSV</button></div>
+  <article class="panel"><div class="filter-row"><select id="historyFilter"><option value="all">Todos los estados</option><option value="Pendiente">Pendientes</option><option value="Ganada">Ganadas</option><option value="Perdida">Perdidas</option><option value="Anulada">Anuladas</option></select></div><div id="historyList" class="empty-state">No hay registros todavía.</div></article>
+ </section>
+ <section class="view" id="view-settings" hidden>
+  <div class="section-head"><div><p class="eyebrow">CONFIGURACIÓN</p><h2>Banca y límites</h2></div></div>
+  <form id="settingsForm" class="panel form-panel">
+   <label class="field"><span>Banca inicial (unidades)</span><input id="initialBank" type="number" min="1" step="0.01" required></label>
+   <label class="field"><span>Fracción Kelly (0.25 = cuarto Kelly)</span><input id="kellyFraction" type="number" min="0.01" max="0.5" step="0.01" required></label>
+   <label class="field"><span>Exposición máxima diaria (%)</span><input id="dailyLimit" type="number" min="0.5" max="10" step="0.5" required></label>
+   <label class="field"><span>Stake máximo por pick (unidades)</span><input id="maxStake" type="number" min="0.1" step="0.1" required></label>
+   <button class="primary-btn full" type="submit">Guardar configuración</button>
+  </form>
+  <article class="panel"><h3>Datos y privacidad</h3><p class="muted">Tus registros se guardan en el almacenamiento local de este navegador. Si borras los datos del navegador, puedes perderlos. Exporta respaldos periódicamente.</p><div class="button-row"><button class="secondary-btn" id="backupBtn">Descargar respaldo</button><label class="secondary-btn file-label">Restaurar respaldo<input id="restoreFile" type="file" accept="application/json" hidden></label></div></article>
+  <article class="panel"><h3>Conectividad</h3><div class="status-row"><span class="status-dot offline"></span><span><b>Modo manual</b><small>APIs deportivas y cuotas en vivo no conectadas.</small></span></div><p class="muted">Para activar datos en vivo se necesita un backend seguro, credenciales de proveedores y confirmar la cobertura de fútbol y NBA de tu plan.</p></article>
+ </section>
+ <footer><span>CARLITOS RACHA SPORT</span><span>ANÁLISIS RESPONSABLE · MOTOR 1.0</span></footer>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="./app.js" defer></script>
+</body></html>
