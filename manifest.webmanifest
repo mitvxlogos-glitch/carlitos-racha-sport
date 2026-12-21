@@ -1,11 +1,12 @@
 {
-  "name": "Carlitos Racha Sport",
-  "short_name": "Carlitos Racha",
-  "start_url": "./index.html",
-  "scope": "./",
-  "display": "standalone",
-  "background_color": "#0b0d10",
-  "theme_color": "#0b0d10",
-  "description": "Motor 3.0 de análisis deportivo, auditoría de valor y control de banca.",
-  "icons": [{"src":"icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+  "name":"CARLITOS RACHA SPORT",
+  "short_name":"Racha Sport",
+  "description":"Centro de análisis deportivo y control de resultados",
+  "start_url":"./index.html",
+  "scope":"./",
+  "display":"standalone",
+  "orientation":"portrait",
+  "background_color":"#0b0d12",
+  "theme_color":"#0b0d12",
+  "icons":[{"src":"./icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
 }
