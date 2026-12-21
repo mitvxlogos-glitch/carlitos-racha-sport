@@ -1,12 +1,12 @@
 (()=>{'use strict';
 const $=id=>document.getElementById(id),KEY='crs_app_v1';
-const defaults={initialBank:100,kelly:.25,dailyLimit:5,maxStake:1,picks:[],combos:[],createdAt:new Date().toISOString()};
+const defaults={initialBank:100,kelly:.25,dailyLimit:5,maxStake:1,backendUrl:'',picks:[],combos:[],createdAt:new Date().toISOString()};
 let db=load();
 function load(){try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&Array.isArray(x.picks))return {...defaults,...x}}catch(e){}return {...defaults}}
 function save(){localStorage.setItem(KEY,JSON.stringify(db))}
 const n=(v,d=2)=>Number(v).toFixed(d),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function toast(t){const el=$('toast');el.textContent=t;el.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('show'),2400)}
-function show(view){document.querySelectorAll('.view').forEach(v=>{v.classList.toggle('active',v.id==='view-'+view);v.hidden=v.id!=='view-'+view});document.querySelectorAll('.nav-tab').forEach(b=>b.classList.toggle('active',b.dataset.view===view));if(view==='combos')renderCombos();if(view==='history')renderHistory()}
+function show(view){document.querySelectorAll('.view').forEach(v=>{v.classList.toggle('active',v.id==='view-'+view);v.hidden=v.id!=='view-'+view});document.querySelectorAll('.nav-tab').forEach(b=>b.classList.toggle('active',b.dataset.view===view));if(view==='combos')renderCombos();if(view==='history')renderHistory();if(view==='matches')loadMatches()}
 document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.view)));
 document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.go)));
 const settled=()=>db.picks.filter(p=>p.status!=='Pendiente');
@@ -37,8 +37,15 @@ function download(name,content,type){const a=document.createElement('a'),url=URL
 $('exportBtn').addEventListener('click',()=>{const cols=['day','event','sport','market','selection','odds','probability','ev','stake','status','net','book'];const csv=[cols.join(','),...db.picks.map(p=>cols.map(k=>'"'+String(p[k]??'').replace(/"/g,'""')+'"').join(','))].join('\n');download('carlitos-racha-historial.csv',csv,'text/csv;charset=utf-8')});
 $('backupBtn').addEventListener('click',()=>download('carlitos-racha-respaldo.json',JSON.stringify(db,null,2),'application/json'));
 $('restoreFile').addEventListener('change',async e=>{try{const x=JSON.parse(await e.target.files[0].text());if(!Array.isArray(x.picks)||!Array.isArray(x.combos))throw Error();db={...defaults,...x};save();init();toast('Respaldo restaurado')}catch(err){toast('El archivo no es válido')}e.target.value=''});
-function init(){ $('initialBank').value=db.initialBank;$('kellyFraction').value=db.kelly;$('dailyLimit').value=db.dailyLimit;$('maxStake').value=db.maxStake;render()}
-let installPrompt=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;$('installBtn').hidden=false});$('installBtn').addEventListener('click',async()=>{if(!installPrompt)return;installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;$('installBtn').hidden=true});
+function init(){ $('initialBank').value=db.initialBank;$('kellyFraction').value=db.kelly;$('dailyLimit').value=db.dailyLimit;$('maxStake').value=db.maxStake;if($('backendUrl'))$('backendUrl').value=db.backendUrl||'';render()}
+
+function apiBase(){return (db.backendUrl||'').trim().replace(/\\/$/,'')}
+$('saveBackend')?.addEventListener('click',()=>{const v=$('backendUrl').value.trim().replace(/\\/$/,'');if(v&&!/^https:\\/\\//i.test(v)){toast('La URL debe comenzar con https://');return}db.backendUrl=v;save();toast('URL del backend guardada')});
+$('testBackend')?.addEventListener('click',async()=>{const base=apiBase();if(!base){$('backendStatus').textContent='Primero pega y guarda la URL de Render.';return}const el=$('backendStatus');el.textContent='Probando servidor…';try{const r=await fetch(base+'/api/status');const d=await r.json();if(!r.ok||!d.ok)throw new Error(d.error||'El servidor no confirmó la conexión');el.textContent='Conectado correctamente con API-FOOTBALL. Servidor y clave verificados.';toast('API-FOOTBALL conectada')}catch(e){el.textContent='No conectado: '+e.message;toast('No se pudo conectar. Revisa Render y la URL.')}});
+async function loadMatches(){const list=$('matchesList'),status=$('apiMatchStatus');if(!list)return;const base=apiBase();if(!base){status.textContent='Configura primero la URL del backend en Ajustes.';return}const date=$('matchesDate').value||new Date().toLocaleDateString('en-CA',{timeZone:'America/Santiago'});status.textContent='Consultando partidos disponibles…';list.innerHTML='<div class="empty-state">Cargando…</div>';try{const r=await fetch(base+'/api/football/fixtures?date='+encodeURIComponent(date));const d=await r.json();if(!r.ok)throw new Error(d.error||'Error del proveedor');const rows=d.response||[];status.textContent=rows.length+' partidos devueltos por API-FOOTBALL · '+(d.cached?'caché':'consulta reciente');list.innerHTML=rows.length?rows.map(x=>{const f=x.fixture||{},t=x.teams||{},l=x.league||{},g=x.goals||{};return '<div class="pick-row"><div class="pick-title"><span>'+esc(t.home?.name||'Local')+' vs '+esc(t.away?.name||'Visitante')+'</span><span class="tag wait">'+esc(f.status?.short||'')+'</span></div><div class="pick-meta">'+esc(l.name||'')+' · '+esc(l.country||'')+' · '+(f.date?new Date(f.date).toLocaleString('es-CL',{dateStyle:'short',timeStyle:'short'}):'Horario no disponible')+'</div><div class="pick-meta">Marcador: '+esc(g.home??'-')+' – '+esc(g.away??'-')+' · ID: '+esc(f.id||'')+'</div></div>'}).join(''):'<div class="empty-state">El proveedor no devolvió partidos para esta fecha o la cobertura de tu plan no los incluye.</div>'}catch(e){status.textContent='Error: '+e.message;list.innerHTML='<div class="empty-state">No fue posible cargar los partidos.</div>'}}
+$('loadMatches')?.addEventListener('click',loadMatches);
+$('matchesDate')?.addEventListener('change',()=>{});
+\nlet installPrompt=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;$('installBtn').hidden=false});$('installBtn').addEventListener('click',async()=>{if(!installPrompt)return;installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;$('installBtn').hidden=true});
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 init();
 })();
