@@ -19,11 +19,11 @@ También se puede usar el archivo render.yaml con Blueprint.
 - GET /api/football/fixtures?date=2026-12-21 — partidos por fecha.
 - GET /api/football/fixtures?live=all — partidos en directo.
 - GET /api/football/predictions?fixture=ID — predicción del proveedor.
-- GET /api/football/odds?fixture=ID — cuotas prepartido disponibles.
+- GET /api/football/odds?fixture=ID — cuotas prepartido disponibles.\n- GET /api/basketball/status — valida acceso al producto API-BASKETBALL.\n- GET /api/basketball/leagues?search=NBA — ligas de baloncesto.\n- GET /api/basketball/games?date=YYYY-MM-DD — calendario NBA y otras ligas cubiertas.\n- GET /api/basketball/odds?game=ID — cuotas de baloncesto disponibles.
 
 Todos los endpoints del proveedor se consultan desde el servidor con el encabezado x-apisports-key. Nunca añadas la clave a HTML, JavaScript del navegador, GitHub ni mensajes públicos.
 
 ## Límites y transparencia
-La disponibilidad de estadísticas, predicciones y cuotas depende de la cobertura de cada liga y temporada, y de tu plan. El endpoint odds no ofrece necesariamente cuotas para todos los eventos; comprueba cobertura y respuesta real. La API-Football es de fútbol: NBA requiere el producto API-Basketball y cobertura activa separada. El motor no debe inventar cuotas ni probabilidades.
+La disponibilidad de estadísticas, predicciones y cuotas depende de la cobertura de cada liga y temporada, y de tu plan. El endpoint odds no ofrece necesariamente cuotas para todos los eventos; comprueba cobertura y respuesta real. API-FOOTBALL cubre fútbol. NBA requiere que tu cuenta también tenga acceso activo a API-BASKETBALL; la misma clave API-SPORTS puede autenticar ambos productos, pero la cobertura y suscripción se verifican por separado. El motor no debe inventar cuotas ni probabilidades.
 
 El backend aplica caché para reducir consumo de cuota. Render Free puede suspender servicios inactivos; el primer arranque puede tardar.
