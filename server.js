@@ -4,7 +4,8 @@ const path = require('path');
 const app = express();
 const PORT = process.env.PORT || 3000;
 const API_KEY = process.env.API_FOOTBALL_KEY;
-const API_BASE = 'https://v3.football.api-sports.io';\nconst BASKETBALL_BASE = 'https://v1.basketball.api-sports.io';
+const API_BASE = 'https://v3.football.api-sports.io';
+const BASKETBALL_BASE = 'https://v1.basketball.api-sports.io';
 const ALLOWED_ORIGIN = process.env.ALLOWED_ORIGIN || '*';
 app.disable('x-powered-by');
 app.use((req,res,next)=>{res.setHeader('Access-Control-Allow-Origin',ALLOWED_ORIGIN);res.setHeader('Access-Control-Allow-Methods','GET,OPTIONS');res.setHeader('Access-Control-Allow-Headers','Content-Type');if(req.method==='OPTIONS')return res.sendStatus(204);next();});
@@ -47,6 +48,7 @@ app.get('/api/basketball/status',async(req,res)=>{try{const data=await basketbal
 app.get('/api/basketball/leagues',async(req,res)=>{try{res.json(await basketball('leagues',{season:req.query.season,country:req.query.country,search:req.query.search||'NBA'},TTL.leagues));}catch(e){res.status(e.status||502).json({error:e.message});}});
 app.get('/api/basketball/games',async(req,res)=>{try{const date=req.query.date;if(!date||!/^\\d{4}-\\d{2}-\\d{2}$/.test(date))return res.status(400).json({error:'Indica date=YYYY-MM-DD.'});res.json(await basketball('games',{date,league:req.query.league,season:req.query.season,team:req.query.team,timezone:req.query.timezone||'America/Santiago'},TTL.fixtures));}catch(e){res.status(e.status||502).json({error:e.message});}});
 app.get('/api/basketball/odds',async(req,res)=>{try{const game=Number(req.query.game);if(!Number.isInteger(game)||game<=0)return res.status(400).json({error:'game ID requerido.'});res.json(await basketball('odds',{game,bookmaker:req.query.bookmaker,bet:req.query.bet},TTL.odds));}catch(e){res.status(e.status||502).json({error:e.message});}});
-\napp.get('/api/*',(req,res)=>res.status(404).json({error:'Endpoint no encontrado.'}));
+
+app.get('/api/*',(req,res)=>res.status(404).json({error:'Endpoint no encontrado.'}));
 app.get('*',(req,res)=>res.sendFile(path.join(__dirname,'index.html')));
 app.listen(PORT,()=>console.log('CARLITOS RACHA SPORT API listening on '+PORT));
