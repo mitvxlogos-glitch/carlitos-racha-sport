@@ -1,6 +1,6 @@
 (()=>{'use strict';
 const $=id=>document.getElementById(id),KEY='crs_app_v1';
-const defaults={initialBank:100,kelly:.25,dailyLimit:5,maxStake:1,backendUrl:'https://carlitos-racha-sport.onrender.com',picks:[],combos:[],createdAt:new Date().toISOString()};
+const defaults={initialBank:100,kelly:.25,dailyLimit:5,maxStake:1,backendUrl:'https://carlitos-racha-sport-api.onrender.com',picks:[],combos:[],createdAt:new Date().toISOString()};
 let db=load();
 function load(){try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&Array.isArray(x.picks))return {...defaults,...x}}catch(e){}return {...defaults}}
 function save(){localStorage.setItem(KEY,JSON.stringify(db))}
