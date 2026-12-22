@@ -2,18 +2,18 @@
 <html lang="es">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0b0d12"><meta name="description" content="CARLITOS RACHA SPORT — análisis y control deportivo">
+<meta name="theme-color" content="#f5f0e6"><meta name="description" content="CARLITOS RACHA SPORT — análisis y control deportivo">
 <link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg">
 <title>CARLITOS RACHA SPORT</title><link rel="stylesheet" href="./app.css">
 </head>
 <body>
 <header class="topbar">
- <a class="brand" href="#" aria-label="Inicio"><span class="brand-mark">CR</span><span>CARLITOS <b>RACHA SPORT</b><small>SPORTS INTELLIGENCE</small></span></a>
- <div class="top-actions"><span class="live-dot"></span><span class="top-label">MOTOR 1.0</span><button class="icon-btn" id="installBtn" hidden aria-label="Instalar aplicación">⇩</button></div>
+ <a class="brand" href="#" aria-label="Inicio"><span class="brand-mark">CR</span><span>CARLITOS <b>RACHA SPORT</b><small>ANÁLISIS DEPORTIVO</small></span></a>
+ <div class="top-actions"><span class="motor-pulse"></span><span class="top-label">MOTOR 3.1</span><button class="icon-btn" id="installBtn" hidden aria-label="Instalar aplicación">⇩</button></div>
 </header>
 <main class="shell">
  <section class="hero">
-  <div><p class="eyebrow">CENTRO DE ANÁLISIS DEPORTIVO</p><h1>Decisiones basadas<br><em>en datos.</em></h1><p class="hero-copy">Evalúa mercados, compara cuotas y controla tus resultados en un solo lugar.</p></div>
+  <div><p class="eyebrow">CENTRO DE OPERACIONES</p><h1>CARLITOS RACHA<br><em>MOTOR 3.1</em></h1><p class="hero-copy">Midiendo probabilidades · fútbol y baloncesto</p></div>
   <div class="hero-mark">CR<span>+</span></div>
  </section>
  <section class="metric-grid" aria-label="Resumen de banca">
@@ -22,8 +22,11 @@
   <article class="metric-card"><span>ROI</span><strong id="roiMetric">0.0%</strong><small>Sobre stake liquidado</small></article>
   <article class="metric-card"><span>PICKS PENDIENTES</span><strong id="pendingMetric">0</strong><small>Por resolver</small></article>
  </section>
+ <section class="result-strip" aria-label="Resultado acumulado"><span>RESULTADO REGISTRADO</span><strong id="profitMetricMirror">+0,0 unidades</strong><span class="result-indicator"><i></i> MOTOR DE ANÁLISIS</span></section>
+ <section class="radar-panel" aria-label="Visualización del motor"><div class="radar-orbit orbit-one"></div><div class="radar-orbit orbit-two"></div><div class="radar-center"><small>CARLITOS</small><b>CR</b><small>SPORT SCAN</small></div><span class="radar-chip chip-a">⚽ ESCANEO FÚTBOL</span><span class="radar-chip chip-b">🏀 BALONCESTO</span><span class="radar-chip chip-c">📊 PROBABILIDAD</span><span class="radar-chip chip-d">🎯 VALOR ESPERADO</span></section>
+ <p class="radar-caption">El motor analiza los datos disponibles y presenta oportunidades cuando los filtros se cumplen.</p>
  <nav class="nav-tabs" aria-label="Secciones">
-  <button class="nav-tab active" data-view="dashboard">Resumen</button><button class="nav-tab" data-view="matches">Partidos</button><button class="nav-tab" data-view="analysis">Analizar pick</button><button class="nav-tab" data-view="combos">Combinadas</button><button class="nav-tab" data-view="history">Historial</button><button class="nav-tab" data-view="settings">Ajustes</button>
+  <button class="nav-tab active" data-view="dashboard"><span>⌂</span>Inicio</button><button class="nav-tab" data-view="analysis"><span>◉</span>Señales</button><button class="nav-tab" data-view="matches"><span>♜</span>Tribuna</button><button class="nav-tab" data-view="history"><span>▣</span>Dinero</button><button class="nav-tab" data-view="combos"><span>➤</span>VIP</button><button class="nav-tab" data-view="settings"><span>♙</span>Perfil</button>
  </nav>
  <section class="view active" id="view-dashboard">
   <div class="section-head"><div><p class="eyebrow">PANEL PRINCIPAL</p><h2>Tu actividad</h2></div><button class="primary-btn" data-go="analysis">＋ Nuevo análisis</button></div>
@@ -89,5 +92,5 @@
  <footer><span>CARLITOS RACHA SPORT</span><span>ANÁLISIS RESPONSABLE · MOTOR 1.0</span></footer>
 </main>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="./app.js" defer></script>
+<script src="./app.js?v=motor31" defer></script>
 </body></html>
