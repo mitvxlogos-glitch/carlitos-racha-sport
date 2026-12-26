@@ -49,6 +49,111 @@ app.get('/api/basketball/leagues',async(req,res)=>{try{res.json(await basketball
 app.get('/api/basketball/games',async(req,res)=>{try{const date=req.query.date;if(!date||!/^\d{4}-\d{2}-\d{2}$/.test(date))return res.status(400).json({error:'Indica date=YYYY-MM-DD.'});res.json(await basketball('games',{date,league:req.query.league,season:req.query.season,team:req.query.team,timezone:req.query.timezone||'America/Santiago'},TTL.fixtures));}catch(e){res.status(e.status||502).json({error:e.message});}});
 app.get('/api/basketball/odds',async(req,res)=>{try{const game=Number(req.query.game);if(!Number.isInteger(game)||game<=0)return res.status(400).json({error:'game ID requerido.'});res.json(await basketball('odds',{game,bookmaker:req.query.bookmaker,bet:req.query.bet},TTL.odds));}catch(e){res.status(e.status||502).json({error:e.message});}});
 
+
+
+// MOTOR PREDICTOR PRO: only creates candidates from real bookmaker odds.
+// Probabilities are de-vigged bookmaker consensus, not independently validated forecasts.
+const ENGINE_TTL = 5 * 60 * 1000;
+const ENGINE_MARKETS = [
+ {key:'winner',label:'Ganador',kind:'winner',minBooks:3},
+ {key:'goals25',label:'Goles +2.5',kind:'goals25',minBooks:3},
+ {key:'btts',label:'Ambos anotan',kind:'btts',minBooks:3},
+ {key:'ht05',label:'Gol 1T +0.5',kind:'ht05',minBooks:3},
+ {key:'corners75',label:'Córners +7.5',kind:'corners75',minBooks:3}
+];
+const median = values => { const a=values.slice().sort((x,y)=>x-y); if(!a.length)return null; const m=Math.floor(a.length/2); return a.length%2?a[m]:(a[m-1]+a[m])/2; };
+const norm = value => String(value||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
+function marketOutcomes(bet, fixture, def) {
+ const name=norm(bet.name), values=Array.isArray(bet.values)?bet.values:[];
+ if(def.kind==='winner' && !(/match winner|1x2|full time result/.test(name)) ) return null;
+ if(def.kind==='goals25' && !(/goal.*over.*under|over\/under.*goal|total goals/.test(name)) ) return null;
+ if(def.kind==='btts' && !(/both teams.*score|btts/.test(name)) ) return null;
+ if(def.kind==='ht05' && !((/first half|1st half|half time/.test(name)) && (/goal|over\/under|total/.test(name))) ) return null;
+ if(def.kind==='corners75' && !(/corner/.test(name) && (/over|under|total/.test(name))) ) return null;
+ const out={};
+ for(const item of values){
+  const label=norm(item.value), odd=Number(String(item.odd||'').replace(',','.'));
+  if(!(odd>1&&Number.isFinite(odd)))continue;
+  if(def.kind==='winner'){
+   if(label==='home'||label==='1'||label.includes(norm(fixture.teams?.home?.name)))out.Home=odd;
+   else if(label==='draw'||label==='x'||label==='tie')out.Draw=odd;
+   else if(label==='away'||label==='2'||label.includes(norm(fixture.teams?.away?.name)))out.Away=odd;
+  } else if(def.kind==='goals25'){
+   if(/over\s*2[.,]5/.test(label))out.Over=odd;
+   if(/under\s*2[.,]5/.test(label))out.Under=odd;
+  } else if(def.kind==='btts'){
+   if(label==='yes')out.Yes=odd;
+   if(label==='no')out.No=odd;
+  } else if(def.kind==='ht05'){
+   if(/over\s*0[.,]5/.test(label))out.Over=odd;
+   if(/under\s*0[.,]5/.test(label))out.Under=odd;
+  } else if(def.kind==='corners75'){
+   if(/over\s*7[.,]5/.test(label))out.Over=odd;
+   if(/under\s*7[.,]5/.test(label))out.Under=odd;
+  }
+ }
+ const required=def.kind==='winner'?['Home','Draw','Away']:def.kind==='btts'?['Yes','No']:['Over','Under'];
+ return required.every(k=>out[k])?out:null;
+}
+function evaluateFixtureOdds(fixture, oddsData) {
+ const response=oddsData.response||[];
+ const books=response.flatMap(x=>x.bookmakers||[]);
+ const picks=[];
+ for(const def of ENGINE_MARKETS){
+  const perBook=[];
+  for(const book of books){
+   let outcomes=null;
+   for(const bet of (book.bets||[])){outcomes=marketOutcomes(bet,fixture,def);if(outcomes)break;}
+   if(!outcomes)continue;
+   const keys=Object.keys(outcomes), inv=keys.map(k=>1/outcomes[k]),sum=inv.reduce((a,b)=>a+b,0);
+   if(!sum)continue;
+   const probs={};keys.forEach((k,i)=>probs[k]=inv[i]/sum);
+   perBook.push({name:book.name,outcomes,probs});
+  }
+  if(perBook.length<def.minBooks)continue;
+  const selections=def.kind==='winner'?['Home','Draw','Away']:def.kind==='btts'?['Yes','No']:['Over'];
+  for(const selection of selections){
+   const best=perBook.reduce((a,b)=>b.outcomes[selection]>a.odds?{odds:b.outcomes[selection],book:b.name}:a,{odds:0,book:''});
+   const fair=median(perBook.map(b=>b.probs[selection]).filter(Number.isFinite));
+   if(!(best.odds>1&&fair>0&&fair<1))continue;
+   const ev=(fair*best.odds-1)*100, breakEven=100/best.odds;
+   if(ev<3 || fair*100-breakEven<2)continue;
+   const marketSelection=def.kind==='winner'?(selection==='Home'?'Local':selection==='Away'?'Visitante':'Empate')
+     :def.kind==='btts'?'Sí':def.kind==='ht05'?'Más de 0.5 goles (1T)':def.kind==='corners75'?'Más de 7.5 córners':'Más de 2.5 goles';
+   picks.push({market:def.label,selection:marketSelection,odds:best.odds,bookmaker:best.book,probability:fair*100,breakEven,ev,booksCount:perBook.length,source:'API-FOOTBALL · consenso sin margen',verifiedAt:new Date().toISOString()});
+  }
+ }
+ picks.sort((a,b)=>b.ev-a.ev);
+ return picks[0]||null;
+}
+async function mapLimit(items,limit,worker){
+ const out=new Array(items.length);let cursor=0;
+ const runners=Array.from({length:Math.min(limit,items.length)},async()=>{while(true){const i=cursor++;if(i>=items.length)return;try{out[i]=await worker(items[i],i);}catch(e){out[i]={error:e.message};}}});
+ await Promise.all(runners);return out;
+}
+app.get('/api/engine/daily',async(req,res)=>{
+ try{
+  const date=String(req.query.date||'');
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return res.status(400).json({ok:false,error:'Indica date=YYYY-MM-DD.'});
+  const fixtureData=await football('fixtures',{date,timezone:'America/Santiago'},TTL.fixtures);
+  const now=Date.now();
+  const fixtures=(fixtureData.response||[]).filter(x=>{
+   const status=x.fixture?.status?.short;
+   return x.fixture?.date && new Date(x.fixture.date).getTime()>now && (!status||status==='NS'||status==='TBD');
+  }).slice(0,20);
+  const evaluated=await mapLimit(fixtures,3,async fixture=>{
+   const id=Number(fixture.fixture?.id);if(!id)return null;
+   const odds=await football('odds',{fixture:id},ENGINE_TTL);
+   const pick=evaluateFixtureOdds(fixture,odds);
+   if(!pick)return null;
+   return {fixtureId:id,event:(fixture.teams?.home?.name||'Local')+' vs '+(fixture.teams?.away?.name||'Visitante'),league:fixture.league?.name||'Fútbol',kickoff:fixture.fixture?.date||null,fixture,pick};
+  });
+  const candidates=evaluated.filter(x=>x&&!x.error&&x.pick).sort((a,b)=>b.pick.ev-a.pick.ev);
+  const chosen=candidates.slice(0,7).map((x,i)=>({...x,rank:i+1}));
+  res.json({ok:true,date,generatedAt:new Date().toISOString(),provider:'API-FOOTBALL',fixturesChecked:fixtures.length,eligibleCount:candidates.length,picks:chosen,shortfall:Math.max(0,7-chosen.length),method:'Probabilidad consenso sin margen (de-vig) de al menos 3 casas por mercado. No es una probabilidad independiente ni garantía de valor.',rules:{minimumEV:3,minimumEdgePercentagePoints:2,minimumBookmakers:3,maxPicks:7}});
+ }catch(e){res.status(e.status||502).json({ok:false,error:e.message||'No se pudo generar el Predictor Pro.'});}
+});
+
 app.get('/api/*',(req,res)=>res.status(404).json({error:'Endpoint no encontrado.'}));
 app.get('*',(req,res)=>res.sendFile(path.join(__dirname,'index.html')));
 app.listen(PORT,()=>console.log('CARLITOS RACHA SPORT API listening on '+PORT));
