@@ -27,3 +27,12 @@ Todos los endpoints del proveedor se consultan desde el servidor con el encabeza
 La disponibilidad de estadísticas, predicciones y cuotas depende de la cobertura de cada liga y temporada, y de tu plan. El endpoint odds no ofrece necesariamente cuotas para todos los eventos; comprueba cobertura y respuesta real. API-FOOTBALL cubre fútbol. NBA requiere que tu cuenta también tenga acceso activo a API-BASKETBALL; la misma clave API-SPORTS puede autenticar ambos productos, pero la cobertura y suscripción se verifican por separado. El motor no debe inventar cuotas ni probabilidades.
 
 El backend aplica caché para reducir consumo de cuota. Render Free puede suspender servicios inactivos; el primer arranque puede tardar.
+
+## MOTOR PREDICTOR PRO 3.2
+- GET `/api/engine/daily?date=YYYY-MM-DD` — revisa hasta 20 partidos próximos y devuelve hasta 7 oportunidades.
+- Usa cuotas del endpoint odds de API-FOOTBALL; no consume créditos de The Odds API.
+- Solo acepta mercados con al menos 3 casas que ofrezcan el conjunto completo de resultados; calcula probabilidades de consenso sin margen (de-vig), EV comparativo y exige EV >= 3% y ventaja >= 2 puntos porcentuales.
+- Mercados: ganador, goles +2.5, ambos anotan, gol 1T +0.5 y córners +7.5, únicamente cuando la casa/proveedor los publica.
+- No fuerza siete picks. Si faltan datos o casas, devuelve menos selecciones o SIN APUESTA.
+- La probabilidad de consenso no es una predicción independiente ni garantiza rentabilidad. No confundir EV de comparación de precios con valor demostrado.
+- El backend necesita `API_FOOTBALL_KEY` configurada en Render. La clave de The Odds API no se usa en este módulo.
