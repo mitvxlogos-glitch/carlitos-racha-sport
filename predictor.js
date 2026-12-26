@@ -4,7 +4,7 @@ const KEY='crs_app_v1';
 function getConfig(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch{return {}}}
 function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function money(n,d=2){return Number(n).toFixed(d)}
-function baseUrl(){const c=getConfig();return String(c.backendUrl||'https://carlitos-racha-sport-api.onrender.com').replace(/\/$/,'')}
+function baseUrl(){const c=getConfig();return String(c.backendUrl||'https://carlitos-racha-sport.onrender.com').replace(/\/$/,'')}
 function renderPick(p){
  const f=p.fixture||{},fx=f.fixture||{},home=f.teams?.home?.name||'Local',away=f.teams?.away?.name||'Visitante';
  const when=fx.date?new Date(fx.date).toLocaleString('es-CL',{dateStyle:'short',timeStyle:'short'}):'Horario no disponible';
