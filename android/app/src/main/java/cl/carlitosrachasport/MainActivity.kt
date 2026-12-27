@@ -34,7 +34,7 @@ private val Border = Color(0xFF222630)
 private val Gold = Color(0xFFE0B84C)
 private val Green = Color(0xFF10B981)
 private val Muted = Color(0xFF9AA3B2)
-private const val DEFAULT_BACKEND = "https://carlitos-racha-sport.onrender.com"
+private const val DEFAULT_BACKEND = "https://carlitos-racha-sport-api.onrender.com"
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
