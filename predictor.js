@@ -36,7 +36,7 @@ function renderResults(){
  const picks=state.all.filter(matchesFilters).slice(0,7);
  $('predictorResults').innerHTML=picks.length?picks.map(renderCard).join(''):'<article class="panel empty-state">SIN APUESTA. Ninguna selección disponible cumple todos los filtros elegidos. No se agregan picks débiles.</article>';
  $('crsFilterCount').textContent=picks.length+' selecciones cumplen · '+state.all.length+' analizadas';
- $('copyAllPicks').hidden=!picks.length;
+ $('copyAllPicks').hidden=!picks.length;$('crsBuildCombo').hidden=picks.length<2;
 }
 async function copy(t){if(navigator.clipboard&&window.isSecureContext)return navigator.clipboard.writeText(t);const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}
 function mount(){
