@@ -22,6 +22,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import org.json.JSONTokener
 import java.net.HttpURLConnection
 import java.net.URL
 import java.time.LocalDate
@@ -44,7 +45,7 @@ class MainActivity : ComponentActivity() {
                 primary = Gold, secondary = Green, background = Bg, surface = CardBg
             )) {
                 SportsApp(
-                    initialUrl = prefs.getString("backend", null)?.takeIf { it.startsWith("https://") } ?: DEFAULT_BACKEND,
+                    initialUrl = prefs.getString("backend", null)?.takeIf { it.isNotBlank() && it.startsWith("https://") } ?: DEFAULT_BACKEND,
                     saveUrl = { prefs.edit().putString("backend", it.trimEnd('/')).apply() }
                 )
             }
@@ -78,7 +79,12 @@ private suspend fun getJson(base: String, path: String): JSONObject = withContex
         val code = conn.responseCode
         val stream = if (code in 200..299) conn.inputStream else conn.errorStream
         val body = stream.bufferedReader().use { it.readText() }
-        val json = JSONObject(body)
+        val parsed = try { JSONTokener(body).nextValue() } catch (_: Exception) {
+            throw IllegalStateException("El servidor respondió con un formato no JSON (HTTP $code): ${body.take(180)}")
+        }
+        val json = parsed as? JSONObject ?: throw IllegalStateException(
+            "Respuesta inesperada del servidor (HTTP $code). Se esperaba un objeto JSON y llegó: ${body.take(180)}"
+        )
         if (code !in 200..299) throw IllegalStateException(json.optString("error", "Error HTTP $code"))
         json
     } finally { conn.disconnect() }
@@ -161,13 +167,19 @@ private fun SportsApp(initialUrl: String, saveUrl: (String) -> Unit) {
             loading = true
             message = "Verificando servidor y API-FOOTBALL…"
             try {
-                val data = getJson(backend, "/api/status")
-                if (data.optBoolean("ok")) {
-                    status = "CONECTADO"
-                    message = "API-FOOTBALL responde correctamente. Ya puedes buscar oportunidades."
+                val health = getJson(backend, "/api/health")
+                if (health.optBoolean("ok")) {
+                    val data = getJson(backend, "/api/status")
+                    if (data.optBoolean("ok")) {
+                        status = "CONECTADO"
+                        message = "Servidor activo y API-FOOTBALL verificada. Ya puedes buscar oportunidades."
+                    } else {
+                        status = "SERVIDOR ACTIVO · API NO VERIFICADA"
+                        message = data.optString("error", "El servidor responde, pero API-FOOTBALL no confirmó la conexión.")
+                    }
                 } else {
-                    status = "NO VERIFICADO"
-                    message = data.optString("error", "El servidor no confirmó la conexión.")
+                    status = "SERVIDOR NO VERIFICADO"
+                    message = "El backend no confirmó su estado de salud."
                 }
             } catch (e: Exception) {
                 status = "ERROR DE CONEXIÓN"
