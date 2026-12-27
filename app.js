@@ -6,7 +6,7 @@ function load(){try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&Array.is
 function save(){localStorage.setItem(KEY,JSON.stringify(db))}
 const n=(v,d=2)=>Number(v).toFixed(d),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function toast(t){const el=$('toast');el.textContent=t;el.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('show'),2400)}
-function show(view){document.querySelectorAll('.view').forEach(v=>{v.classList.toggle('active',v.id==='view-'+view);v.hidden=v.id!=='view-'+view});document.querySelectorAll('.nav-tab').forEach(b=>b.classList.toggle('active',b.dataset.view===view));if(view==='combos')renderCombos();if(view==='history')renderHistory();if(view==='matches')loadMatches()}
+function show(view){document.querySelectorAll('.view').forEach(v=>{v.classList.toggle('active',v.id==='view-'+view);v.hidden=v.id!=='view-'+view});document.querySelectorAll('.nav-tab').forEach(b=>b.classList.toggle('active',b.dataset.view===view));if(view==='combos')renderCombos();if(view==='history')renderHistory();if(view==='matches')loadMatches();if(view==='live')loadLive()}
 document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.view)));
 document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.go)));
 const settled=()=>db.picks.filter(p=>p.status!=='Pendiente');
@@ -48,6 +48,27 @@ $('loadMatches')?.addEventListener('click',loadMatches);
 $('matchesDate')?.addEventListener('change',loadMatches);
 $('matchesSport')?.addEventListener('change',loadMatches);
 $('matchesLeague')?.addEventListener('change',loadMatches);
+
+
+let liveAlertsOn=true,liveCache=[];
+async function loadLive(){
+ const list=$('liveMatches'),status=$('liveStatus');if(!list||!status)return;
+ const base=apiBase();status.textContent='Consultando partidos en directo vía API-FOOTBALL…';list.innerHTML='<div class="empty-state">Actualizando marcadores…</div>';
+ try{
+  const r=await fetch(base+'/api/football/fixtures?live=all',{headers:{Accept:'application/json'}}),d=await r.json();
+  if(!r.ok)throw new Error(d.error||'No se pudieron consultar los partidos en vivo.');
+  liveCache=d.response||[];status.textContent=liveCache.length+' partidos en directo · API-FOOTBALL · '+new Date().toLocaleTimeString('es-CL');
+  list.innerHTML=liveCache.length?liveCache.map(x=>{
+   const f=x.fixture||{},t=x.teams||{},l=x.league||{},g=x.goals||{},minute=f.status?.elapsed??'—',ht=f.status?.short==='HT'||(Number(minute)>=12&&Number(minute)<=38&&g.home===0&&g.away===0);
+   return '<article class="live-match"><div class="predictor-pick-head"><span>'+esc(l.name||'FÚTBOL')+'</span><span class="tag '+(ht?'good':'wait')+'">'+esc(f.status?.short||'EN VIVO')+' · '+esc(minute)+"'</span></div><h3>"+esc(t.home?.name||'Local')+' '+esc(g.home??0)+' – '+esc(g.away??0)+' '+esc(t.away?.name||'Visitante')+'</h3><div class="live-meta">'+(ht?'VENTANA DE OBSERVACIÓN GOL 1T (+0.5 HT)':'Seguimiento en directo')+'</div><p class="muted">Cuota en vivo: no disponible en esta consulta. Verifica la cuota directamente en tu casa de apuestas.</p></article>';
+  }).join(''):'<div class="empty-state">No hay partidos en directo disponibles en este momento.</div>';
+  if(liveAlertsOn){const candidates=liveCache.filter(x=>{const f=x.fixture||{},g=x.goals||{},m=Number(f.status?.elapsed);return f.status?.short!=='HT'&&m>=12&&m<=38&&g.home===0&&g.away===0});if(candidates.length&&'Notification'in window&&Notification.permission==='granted'){const x=candidates[0];new Notification('CARLITOS RACHA SPORT · ALERTA GOL 1T',{body:(x.teams?.home?.name||'Local')+' vs '+(x.teams?.away?.name||'Visitante')+' · 0-0 · minuto '+x.fixture.status.elapsed+'. Verifica cuota real.'})}}
+ }catch(e){status.textContent='Error al consultar el directo: '+e.message;list.innerHTML='<div class="empty-state">No se pudo cargar el directo. Revisa el backend y la cobertura del proveedor.</div>'}
+}
+$('refreshLive')?.addEventListener('click',loadLive);
+$('toggleLiveAlerts')?.addEventListener('click',async()=>{if(!liveAlertsOn){if('Notification'in window&&Notification.permission==='default')await Notification.requestPermission();liveAlertsOn=true;$('toggleLiveAlerts').textContent='Desactivar alertas';$('liveAlertState').textContent='ACTIVAS'}else{liveAlertsOn=false;$('toggleLiveAlerts').textContent='Activar alertas';$('liveAlertState').textContent='DESACTIVADAS'}});
+$('testLiveAlert')?.addEventListener('click',async()=>{if(!('Notification'in window)){alert('Este navegador no admite notificaciones.');return}let p=Notification.permission;if(p==='default')p=await Notification.requestPermission();if(p==='granted')new Notification('CARLITOS RACHA SPORT',{body:'Prueba de alerta Gol 1T. Las cuotas deben verificarse en la casa de apuestas.'});else alert('Permite las notificaciones del navegador para recibir avisos.')});
+setInterval(()=>{if(!document.hidden&&$('view-live')&&!$('view-live').hidden)loadLive()},120000);
 
 let installPrompt=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;$('installBtn').hidden=false});$('installBtn').addEventListener('click',async()=>{if(!installPrompt)return;installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;$('installBtn').hidden=true});
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
