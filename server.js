@@ -113,9 +113,13 @@ function evaluateFixtureOdds(fixture, oddsData) {
   if(perBook.length<def.minBooks)continue;
   const selections=def.kind==='winner'?['Home','Draw','Away']:def.kind==='btts'?['Yes','No']:['Over'];
   for(const selection of selections){
-   const best=perBook.reduce((a,b)=>b.outcomes[selection]>a.odds?{odds:b.outcomes[selection],book:b.name}:a,{odds:0,book:''});
+   const comparablePrices=perBook.map(b=>b.outcomes[selection]).filter(v=>Number.isFinite(v)&&v>1);
+   const medianPrice=median(comparablePrices);
+   // Reject extreme price outliers instead of treating a possibly mismatched/stale quote as guaranteed value.
+   const comparableBooks=perBook.filter(b=>b.outcomes[selection] <= medianPrice*1.35);
+   const best=comparableBooks.reduce((a,b)=>b.outcomes[selection]>a.odds?{odds:b.outcomes[selection],book:b.name}:a,{odds:0,book:''});
    const fair=median(perBook.map(b=>b.probs[selection]).filter(Number.isFinite));
-   if(!(best.odds>1&&fair>0&&fair<1))continue;
+   if(!(best.odds>1&&fair>0&&fair<1&&medianPrice>1))continue;
    const ev=(fair*best.odds-1)*100, breakEven=100/best.odds;
    if(ev<3 || fair*100-breakEven<2)continue;
    const marketSelection=def.kind==='winner'?(selection==='Home'?'Local':selection==='Away'?'Visitante':'Empate')
@@ -150,7 +154,7 @@ app.get('/api/engine/daily',async(req,res)=>{
   });
   const candidates=evaluated.filter(x=>x&&!x.error&&x.pick).sort((a,b)=>b.pick.ev-a.pick.ev);
   const chosen=candidates.slice(0,7).map((x,i)=>({...x,rank:i+1}));
-  res.json({ok:true,date,generatedAt:new Date().toISOString(),provider:'API-FOOTBALL',fixturesChecked:fixtures.length,eligibleCount:candidates.length,picks:chosen,shortfall:Math.max(0,7-chosen.length),method:'Probabilidad consenso sin margen (de-vig) de al menos 3 casas por mercado. No es una probabilidad independiente ni garantía de valor.',rules:{minimumEV:3,minimumEdgePercentagePoints:2,minimumBookmakers:3,maxPicks:7}});
+  res.json({ok:true,date,generatedAt:new Date().toISOString(),provider:'API-FOOTBALL',fixturesChecked:fixtures.length,eligibleCount:candidates.length,picks:chosen,shortfall:Math.max(0,7-chosen.length),method:'Probabilidad consenso sin margen (de-vig) de al menos 3 casas por mercado; se excluyen cuotas superiores a 1.35 veces la mediana del mismo mercado para reducir outliers. No es una probabilidad independiente ni garantía de valor.',rules:{minimumEV:3,minimumEdgePercentagePoints:2,minimumBookmakers:3,maxPicks:7}});
  }catch(e){res.status(e.status||502).json({ok:false,error:e.message||'No se pudo generar el Predictor Pro.'});}
 });
 
