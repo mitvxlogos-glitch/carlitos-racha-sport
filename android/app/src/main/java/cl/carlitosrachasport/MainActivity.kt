@@ -3,15 +3,13 @@ package cl.carlitosrachasport
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -33,6 +31,7 @@ private val CardBg = Color(0xFF13161C)
 private val Border = Color(0xFF222630)
 private val Gold = Color(0xFFE0B84C)
 private val Green = Color(0xFF10B981)
+private val Red = Color(0xFFEF6474)
 private val Muted = Color(0xFF9AA3B2)
 private const val DEFAULT_BACKEND = "https://carlitos-racha-sport-api.onrender.com"
 
@@ -53,16 +52,26 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-data class MatchItem(val home: String, val away: String, val league: String, val time: String, val score: String = "")
-data class PickItem(val event: String, val market: String, val selection: String, val odds: String, val probability: String, val ev: String, val book: String)
+data class PickItem(
+    val event: String,
+    val league: String,
+    val kickoff: String,
+    val market: String,
+    val selection: String,
+    val odds: Double,
+    val probability: Double,
+    val ev: Double,
+    val bookmaker: String,
+    val booksCount: Int,
+    val source: String
+)
 
 private suspend fun getJson(base: String, path: String): JSONObject = withContext(Dispatchers.IO) {
-    require(base.startsWith("https://")) { "Dirección del servidor inválida. Debe comenzar con https://." }
-    val url = URL(base.trimEnd('/') + path)
-    val conn = (url.openConnection() as HttpURLConnection).apply {
+    require(base.startsWith("https://")) { "La dirección del servidor debe comenzar con https://." }
+    val conn = (URL(base.trimEnd('/') + path).openConnection() as HttpURLConnection).apply {
         requestMethod = "GET"
-        connectTimeout = 12000
-        readTimeout = 18000
+        connectTimeout = 15000
+        readTimeout = 30000
         setRequestProperty("Accept", "application/json")
     }
     try {
@@ -79,50 +88,21 @@ private suspend fun getJson(base: String, path: String): JSONObject = withContex
 private fun SportsApp(initialUrl: String, saveUrl: (String) -> Unit) {
     var backend by remember { mutableStateOf(initialUrl) }
     var tab by remember { mutableStateOf("Inicio") }
-    var status by remember { mutableStateOf("Sin comprobar") }
+    var status by remember { mutableStateOf("SIN VERIFICAR") }
     var loading by remember { mutableStateOf(false) }
-    var message by remember { mutableStateOf("Conecta el servidor para consultar información real.") }
-    var matches by remember { mutableStateOf(listOf<MatchItem>()) }
+    var message by remember { mutableStateOf("Pulsa Buscar oportunidades para consultar partidos y cuotas.") }
     var picks by remember { mutableStateOf(listOf<PickItem>()) }
+    var scanInfo by remember { mutableStateOf("Todavía no se ha ejecutado el escaneo.") }
+    var lastScanDate by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
     val date = LocalDate.now().toString()
 
-    fun loadMatches(live: Boolean = false) {
+    fun runEngine(force: Boolean = false) {
+        if (loading) return
+        if (!force && lastScanDate == date && picks.isNotEmpty()) return
         scope.launch {
             loading = true
-            message = "Consultando partidos al servidor…"
-            try {
-                val path = if (live) "/api/football/fixtures?live=all&timezone=America%2FSantiago"
-                    else "/api/football/fixtures?date=$date&timezone=America%2FSantiago"
-                val data = getJson(backend, path)
-                val arr = data.optJSONArray("response")
-                val result = mutableListOf<MatchItem>()
-                if (arr != null) for (i in 0 until arr.length()) {
-                    val item = arr.optJSONObject(i) ?: continue
-                    val teams = item.optJSONObject("teams") ?: JSONObject()
-                    val fixture = item.optJSONObject("fixture") ?: JSONObject()
-                    val league = item.optJSONObject("league") ?: JSONObject()
-                    val goals = item.optJSONObject("goals") ?: JSONObject()
-                    val home = teams.optJSONObject("home")?.optString("name", "Local") ?: "Local"
-                    val away = teams.optJSONObject("away")?.optString("name", "Visitante") ?: "Visitante"
-                    val score = if (live) "${goals.opt("home") ?: "-"} - ${goals.opt("away") ?: "-"}" else ""
-                    result.add(MatchItem(home, away, league.optString("name", "Competición"), fixture.optString("date", ""), score))
-                }
-                matches = result
-                message = if (result.isEmpty()) "La API no devolvió partidos para esta consulta." else "${result.size} partidos recibidos desde API-FOOTBALL."
-                status = "Conectado"
-            } catch (e: Exception) {
-                status = "Error de conexión"
-                message = e.message ?: "No se pudo consultar el servidor."
-                matches = emptyList()
-            } finally { loading = false }
-        }
-    }
-
-    fun runEngine() {
-        scope.launch {
-            loading = true
-            message = "Comparando cuotas disponibles…"
+            message = "Buscando partidos y comparando cuotas reales…"
             try {
                 val data = getJson(backend, "/api/engine/daily?date=$date")
                 val arr = data.optJSONArray("picks")
@@ -130,46 +110,101 @@ private fun SportsApp(initialUrl: String, saveUrl: (String) -> Unit) {
                 if (arr != null) for (i in 0 until arr.length()) {
                     val item = arr.optJSONObject(i) ?: continue
                     val pick = item.optJSONObject("pick") ?: continue
-                    result.add(PickItem(
-                        item.optString("event", "Partido"),
-                        pick.optString("market", "Mercado"),
-                        pick.optString("selection", "Selección"),
-                        pick.opt("odds")?.toString() ?: "—",
-                        pick.opt("probability")?.toString() ?: "—",
-                        pick.opt("ev")?.toString() ?: "—",
-                        pick.optString("bookmaker", "Casa no informada")
-                    ))
+                    val market = pick.optString("market", "")
+                    val allowed = listOf("Ganador", "Gol 1T +0.5", "Goles +2.5", "Ambos anotan", "Córners +7.5")
+                    if (allowed.none { market.contains(it, ignoreCase = true) }) continue
+                    val odds = pick.optDouble("odds", 0.0)
+                    val probability = pick.optDouble("probability", 0.0)
+                    val ev = pick.optDouble("ev", 0.0)
+                    if (odds <= 1.0 || probability <= 0.0 || ev.isNaN()) continue
+                    result.add(
+                        PickItem(
+                            event = item.optString("event", "Partido"),
+                            league = item.optString("league", "Fútbol"),
+                            kickoff = item.optString("kickoff", ""),
+                            market = market,
+                            selection = pick.optString("selection", "Selección"),
+                            odds = odds,
+                            probability = probability,
+                            ev = ev,
+                            bookmaker = pick.optString("bookmaker", "Casa no informada"),
+                            booksCount = pick.optInt("booksCount", 0),
+                            source = pick.optString("source", "API-FOOTBALL")
+                        )
+                    )
                 }
-                picks = result
-                message = if (result.isEmpty()) "SIN APUESTA: no hay oportunidades que superen los filtros con datos disponibles." else "${result.size} oportunidades recibidas. Revisa fuente y hora de cuota."
-                status = "Conectado"
+                picks = result.sortedByDescending { it.ev }
+                val checked = data.optInt("fixturesChecked", 0)
+                val eligible = data.optInt("eligibleCount", result.size)
+                lastScanDate = date
+                status = "CONECTADO"
+                scanInfo = "Consulta: $date · Partidos revisados: $checked · Oportunidades: $eligible"
+                message = if (result.isEmpty()) {
+                    "SIN APUESTA: no hay oportunidades que superen los filtros con las cuotas disponibles."
+                } else {
+                    "${result.size} oportunidades detectadas con cuotas de casas verificadas."
+                }
             } catch (e: Exception) {
-                status = "Error de conexión"
-                message = e.message ?: "No se pudo ejecutar el motor."
+                status = "ERROR DE CONEXIÓN"
+                message = e.message ?: "No se pudo consultar el servidor. Comprueba que Render esté activo."
+                scanInfo = "No se pudo completar el escaneo."
                 picks = emptyList()
+            } finally {
+                loading = false
+            }
+        }
+    }
+
+    fun testConnection() {
+        if (loading) return
+        scope.launch {
+            loading = true
+            message = "Verificando servidor y API-FOOTBALL…"
+            try {
+                val data = getJson(backend, "/api/status")
+                if (data.optBoolean("ok")) {
+                    status = "CONECTADO"
+                    message = "API-FOOTBALL responde correctamente. Ya puedes buscar oportunidades."
+                } else {
+                    status = "NO VERIFICADO"
+                    message = data.optString("error", "El servidor no confirmó la conexión.")
+                }
+            } catch (e: Exception) {
+                status = "ERROR DE CONEXIÓN"
+                message = e.message ?: "No se pudo verificar el servidor."
             } finally { loading = false }
         }
     }
 
+    LaunchedEffect(tab) {
+        if (tab == "Partidos" || tab == "IA Creator") runEngine()
+    }
+
     Column(Modifier.fillMaxSize().background(Bg)) {
-        Row(Modifier.fillMaxWidth().background(CardBg).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.fillMaxWidth().background(CardBg).padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             Column(Modifier.weight(1f)) {
                 Text("CARLITOS RACHA SPORT", color = Gold, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
                 Text("MOTOR DE INTELIGENCIA 2.0", color = Muted, fontSize = 10.sp, letterSpacing = 1.5.sp)
             }
-            Text(status.uppercase(), color = if (status == "Conectado") Green else Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            Text(status, color = if (status == "CONECTADO") Green else Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
         }
-        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 9.dp),
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
             listOf("Ganador", "Gol 1T +0.5", "Córners +7.5", "Goles +2.5", "Ambos anotan").forEach {
-                Surface(color = CardBg, shape = RoundedCornerShape(20.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Border)) {
-                    Text(it, Modifier.padding(horizontal = 9.dp, vertical = 7.dp), color = Gold, fontSize = 9.sp, fontWeight = FontWeight.SemiBold)
+                Surface(color = CardBg, shape = RoundedCornerShape(20.dp), border = BorderStroke(1.dp, Border)) {
+                    Text(it, Modifier.padding(horizontal = 8.dp, vertical = 7.dp), color = Gold, fontSize = 8.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
         }
-        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
             listOf("Inicio", "Partidos", "En vivo", "IA Creator", "Resultados", "Cuenta").forEach { label ->
                 Column(
-                    Modifier.weight(1f).clickable { tab = label }.padding(vertical = 8.dp),
+                    Modifier.weight(1f).clickable { tab = label }.padding(vertical = 9.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(label, color = if (tab == label) Gold else Muted, fontSize = 9.sp, fontWeight = if (tab == label) FontWeight.Bold else FontWeight.Normal)
@@ -178,60 +213,105 @@ private fun SportsApp(initialUrl: String, saveUrl: (String) -> Unit) {
             }
         }
         HorizontalDivider(color = Border)
-        Column(Modifier.weight(1f).fillMaxWidth().padding(16.dp)) {
+        Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp)) {
             when (tab) {
                 "Inicio" -> {
                     Text("CENTRO DE OPERACIONES", color = Muted, fontSize = 10.sp, letterSpacing = 2.sp)
                     Spacer(Modifier.height(8.dp))
-                    Text("Análisis deportivo", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(12.dp))
-                    InfoCard("Estado de datos", message)
+                    Text("Análisis deportivo", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(10.dp))
+                    InfoCard("Estado del escáner", message)
                     InfoCard("Mercados activos", "Ganador · Gol 1T +0.5 · Córners +7.5 · Goles +2.5 · Ambos anotan")
-                    Button(onClick = { loadMatches() }, enabled = !loading, modifier = Modifier.fillMaxWidth()) { Text("Consultar partidos de hoy") }
-                    Button(onClick = { runEngine(); tab = "IA Creator" }, enabled = !loading, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Green)) { Text("Ejecutar MOTOR 2.0") }
+                    Button(onClick = { tab = "Partidos" }, modifier = Modifier.fillMaxWidth()) { Text("Buscar oportunidades") }
+                    Button(onClick = { tab = "IA Creator" }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Green)) { Text("Abrir IA Creator") }
                 }
-                "Partidos", "En vivo" -> {
-                    Text(if (tab == "En vivo") "PARTIDOS EN DIRECTO" else "PARTIDOS DEL DÍA", color = Gold, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(8.dp))
-                    Button(onClick = { loadMatches(tab == "En vivo") }, enabled = !loading) { Text("Actualizar") }
-                    if (matches.isEmpty()) Text(message, color = Muted, modifier = Modifier.padding(top = 12.dp))
-                    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(matches) { m -> InfoCard(m.league, "${m.home} vs ${m.away}  ${m.score}  ${m.time}") }
+                "Partidos", "IA Creator" -> {
+                    Text(if (tab == "Partidos") "GREEN PICKS · ESCÁNER AUTOMÁTICO" else "IA CREATOR · MOTOR 2.0", color = Gold, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                    Text("Fútbol · $date", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
+                    Spacer(Modifier.height(9.dp))
+                    Button(
+                        onClick = { runEngine(true) },
+                        enabled = !loading,
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color(0xFF17130A))
+                    ) { Text(if (loading) "BUSCANDO PARTIDOS Y CUOTAS…" else "↻ BUSCAR OPORTUNIDADES REALES") }
+                    if (loading) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 8.dp), color = Gold)
+                    Text(scanInfo, color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 9.dp))
+                    Text(message, color = if (picks.isEmpty()) Muted else Green, fontSize = 12.sp, modifier = Modifier.padding(vertical = 8.dp))
+                    if (picks.isEmpty() && !loading) {
+                        InfoCard("Sin selecciones verificadas", "El motor no inventa cuotas. Si no hay al menos tres casas con el mercado disponible y valor suficiente, mostrará SIN APUESTA.")
+                    }
+                    LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        items(picks) { pick -> PickCard(pick) }
                     }
                 }
-                "IA Creator" -> {
-                    Text("IA CREATOR · MOTOR 2.0", color = Gold, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(8.dp))
-                    Button(onClick = { runEngine() }, enabled = !loading) { Text("Buscar oportunidades reales") }
-                    Text(message, color = Muted, modifier = Modifier.padding(vertical = 10.dp))
-                    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(picks) { p -> InfoCard(p.event, "${p.market}: ${p.selection}\nCuota ${p.odds} · Prob. ${p.probability}% · EV ${p.ev}%\nCasa: ${p.book}") }
-                    }
+                "En vivo" -> {
+                    Text("EN VIVO", color = Gold, fontWeight = FontWeight.Bold)
+                    InfoCard("Consulta en directo", "La siguiente fase conectará esta pestaña al endpoint de partidos en vivo.")
+                    Button(onClick = { tab = "Partidos" }, modifier = Modifier.fillMaxWidth()) { Text("Buscar oportunidades") }
                 }
                 "Resultados" -> InfoCard("Historial", "El registro y la liquidación de resultados se habilitarán en la siguiente fase.")
                 "Cuenta" -> {
                     Text("CONFIGURACIÓN DEL SERVIDOR", color = Gold, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(8.dp))
-                    OutlinedTextField(value = backend, onValueChange = { backend = it }, label = { Text("URL del backend HTTPS") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                    Button(onClick = { if (backend.startsWith("https://")) { saveUrl(backend); status = "Configuración guardada"; message = "Dirección del servidor guardada." } else { status = "URL inválida"; message = "Usa una dirección HTTPS válida del backend." } }, modifier = Modifier.fillMaxWidth()) { Text("Guardar servidor") }
-                    Button(onClick = {
-                        scope.launch {
-                            loading = true
-                            try {
-                                val data = getJson(backend, "/api/status")
-                                status = if (data.optBoolean("ok")) "Conectado" else "No verificado"
-                                message = if (data.optBoolean("ok")) "API-FOOTBALL responde correctamente." else "El servidor no confirmó la API."
-                            } catch (e: Exception) { status = "Error de conexión"; message = e.message ?: "No se pudo verificar." }
-                            loading = false
-                        }
-                    }, enabled = !loading, modifier = Modifier.fillMaxWidth()) { Text("Probar conexión") }
-                    Text(message, color = Muted, fontSize = 12.sp)
-                    Text("La clave API permanece en el servidor; nunca se guarda en el teléfono.", color = Green, fontSize = 11.sp)
+                    OutlinedTextField(
+                        value = backend,
+                        onValueChange = { backend = it },
+                        label = { Text("URL del backend HTTPS") },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true
+                    )
+                    Button(
+                        onClick = {
+                            if (backend.startsWith("https://")) {
+                                saveUrl(backend)
+                                status = "CONFIGURADO"
+                                message = "Dirección guardada. Pulsa Probar conexión."
+                            } else {
+                                status = "URL INVÁLIDA"
+                                message = "Usa una dirección HTTPS válida."
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("Guardar servidor") }
+                    Button(onClick = { testConnection() }, enabled = !loading, modifier = Modifier.fillMaxWidth()) { Text("Probar conexión") }
+                    Text(message, color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
+                    Text("La clave API permanece en el servidor; nunca se guarda en el teléfono.", color = Green, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp))
                 }
             }
         }
-        if (loading) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Gold)
-        Text("CARLITOS RACHA SPORT · DATOS SUJETOS A COBERTURA DEL PROVEEDOR", color = Muted, fontSize = 8.sp, modifier = Modifier.fillMaxWidth().padding(10.dp))
+        Text("CARLITOS RACHA SPORT · CUOTAS SUJETAS A COBERTURA DEL PROVEEDOR", color = Muted, fontSize = 8.sp, modifier = Modifier.fillMaxWidth().padding(10.dp))
+    }
+}
+
+@Composable
+private fun PickCard(p: PickItem) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = CardBg,
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, Border)
+    ) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("⚽  ${p.league.uppercase()} · ${p.kickoff.take(16).replace("T", " ")}", color = Muted, fontSize = 10.sp, modifier = Modifier.weight(1f))
+                Surface(color = Green.copy(alpha = 0.14f), shape = RoundedCornerShape(8.dp)) {
+                    Text("VALOR DETECTADO", color = Green, fontSize = 9.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 7.dp, vertical = 5.dp))
+                }
+            }
+            Text(p.event, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Text("🎯 ${p.selection}  ·  ${p.market}", color = Color.White, fontSize = 13.sp)
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("📊 Cuota ${"%.2f".format(p.odds)}", color = Gold, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                Text("Prob. ${"%.1f".format(p.probability)}%", color = Color.White, fontSize = 13.sp)
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("EV ${if (p.ev >= 0) "+" else ""}${"%.1f".format(p.ev)}%", color = Green, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                Spacer(Modifier.width(10.dp))
+                Text("Casa: ${p.bookmaker}", color = Muted, fontSize = 11.sp)
+            }
+            Text("Comparación: ${p.booksCount} casas · ${p.source}", color = Muted, fontSize = 9.sp)
+        }
     }
 }
 
@@ -241,7 +321,7 @@ private fun InfoCard(title: String, body: String) {
         modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp),
         color = CardBg,
         shape = RoundedCornerShape(14.dp),
-        border = androidx.compose.foundation.BorderStroke(1.dp, Border)
+        border = BorderStroke(1.dp, Border)
     ) {
         Column(Modifier.padding(14.dp)) {
             Text(title, color = Gold, fontWeight = FontWeight.Bold, fontSize = 12.sp)
