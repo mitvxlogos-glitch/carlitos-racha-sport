@@ -2,14 +2,14 @@
 <html lang="es">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#f5f0e6"><meta name="description" content="CARLITOS RACHA SPORT — análisis y control deportivo">
+<meta name="theme-color" content="#0b0d10"><meta name="description" content="CARLITOS RACHA SPORT — análisis y control deportivo">
 <link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg">
-<title>CARLITOS RACHA SPORT</title><link rel="stylesheet" href="./app.css?v=creator34">
+<title>CARLITOS RACHA SPORT</title><link rel="stylesheet" href="./app.css?v=creator35">
 </head>
 <body>
 <header class="topbar">
- <a class="brand" href="#" aria-label="Inicio"><span class="brand-mark">CR</span><span>CARLITOS <b>RACHA SPORT</b><small>ANÁLISIS DEPORTIVO</small></span></a>
- <div class="top-actions"><span class="motor-pulse" aria-hidden="true"></span><span class="top-label">MOTOR 3.1 · ANALÍTICA</span><button class="icon-btn" id="installBtn" hidden aria-label="Instalar aplicación">⇩</button></div>
+ <a class="brand" href="#" aria-label="Inicio"><span class="brand-mark">CR</span><span>CARLITOS <b>RACHA SPORT</b><small>MOTOR DE INTELIGENCIA 2.0</small></span></a>
+ <div class="top-actions"><span class="motor-pulse" aria-hidden="true"></span><span class="top-label">API · ESTADO DEL SERVIDOR</span><button class="icon-btn" id="installBtn" hidden aria-label="Instalar aplicación">⇩</button></div>
 </header>
 <main class="shell">
  <section class="hero">
@@ -26,7 +26,7 @@
  <section class="radar-panel" aria-label="Visualización del motor"><div class="radar-orbit orbit-one"></div><div class="radar-orbit orbit-two"></div><div class="radar-center"><small>CARLITOS</small><b>CR</b><small>SPORT SCAN</small></div><span class="radar-chip chip-a">⚽ ESCANEO FÚTBOL</span><span class="radar-chip chip-b">🏀 BALONCESTO</span><span class="radar-chip chip-c">📊 PROBABILIDAD</span><span class="radar-chip chip-d">🎯 VALOR ESPERADO</span></section>
  <p class="radar-caption">El motor analiza los datos disponibles y presenta oportunidades cuando los filtros se cumplen.</p>
  <nav class="nav-tabs" aria-label="Secciones">
-  <button class="nav-tab active" data-view="dashboard"><span>⌂</span>Inicio</button><button class="nav-tab" data-view="analysis"><span>◉</span>Señales</button><button class="nav-tab" data-view="matches"><span>♜</span>Tribuna</button><button class="nav-tab" data-view="history"><span>▣</span>Dinero</button><button class="nav-tab" data-view="combos"><span>➤</span>VIP</button><button class="nav-tab" data-view="settings"><span>♙</span>Perfil</button>
+  <button class="nav-tab active" data-view="dashboard"><span>⌂</span>Inicio</button><button class="nav-tab" data-view="matches"><span>▦</span>Partidos</button><button class="nav-tab" data-view="live"><span>◉</span>En vivo</button><button class="nav-tab" data-view="history"><span>▣</span>Resultados</button><button class="nav-tab" data-view="settings"><span>♙</span>Cuenta</button>
  </nav>
  <section class="view active" id="view-dashboard">
   <div class="section-head"><div><p class="eyebrow">PANEL PRINCIPAL</p><h2>Tu actividad</h2></div><button class="primary-btn" data-go="analysis">＋ Nuevo análisis</button></div>
@@ -44,7 +44,11 @@
    <div id="matchesList" class="empty-state">Aún no se han cargado partidos.</div>
   </article>
  </section>
- <section class="view" id="view-analysis" hidden>
+ <section class="view" id="view-live" hidden>
+  <div class="section-head"><div><p class="eyebrow">SEGUIMIENTO EN TIEMPO REAL</p><h2>EN VIVO</h2></div><button class="primary-btn" id="refreshLive">Actualizar</button></div>
+  <article class="panel live-alert-panel"><div class="panel-head"><h3>ALERTAS GOL 1T</h3><span class="tag good" id="liveAlertState">ACTIVAS</span></div><p class="muted">Busca partidos 0-0 durante el primer tiempo. La alerta informa oportunidades; la cuota debe verificarse en el proveedor de apuestas antes de jugar.</p><div class="button-row"><button class="secondary-btn" id="toggleLiveAlerts">Desactivar alertas</button><button class="secondary-btn" id="testLiveAlert">Probar aviso</button></div></article>
+  <div id="liveStatus" class="form-note">Consultando partidos en directo…</div><div id="liveMatches" class="predictor-results"><div class="empty-state">Cargando partidos en vivo…</div></div>
+ </section>\n <section class="view" id="view-analysis" hidden>
   <div class="section-head"><div><p class="eyebrow">EVALUACIÓN INDIVIDUAL</p><h2>Analizar un pick</h2></div></div>
   <form id="analysisForm" class="panel form-panel">
    <div class="form-grid">
@@ -93,5 +97,5 @@
 </main>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="./app.js?v=motor31" defer></script>
-<script src="./predictor.js?v=creator34" defer></script>
+<script src="./predictor.js?v=creator35" defer></script>
 </body></html>
