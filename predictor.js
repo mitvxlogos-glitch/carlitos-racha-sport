@@ -1,74 +1,72 @@
 (()=>{'use strict';
-const $=id=>document.getElementById(id);
-const KEY='crs_app_v1';
-function getConfig(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch{return {}}}
-function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function money(n,d=2){return Number(n).toFixed(d)}
-function baseUrl(){const c=getConfig();return String(c.backendUrl||'https://carlitos-racha-sport.onrender.com').replace(/\/$/,'')}
-function pickText(p){
- const f=p.fixture||{},fx=f.fixture||{},home=f.teams?.home?.name||'Local',away=f.teams?.away?.name||'Visitante';
- const when=fx.date?new Date(fx.date).toLocaleString('es-CL',{dateStyle:'short',timeStyle:'short',timeZone:'America/Santiago'}):'Horario no disponible';
- const verified=p.pick.verifiedAt?new Date(p.pick.verifiedAt).toLocaleString('es-CL',{timeZone:'America/Santiago'}):'No disponible';
- return [
-  '👑 CARLITOS RACHA SPORT',
-  '🟢 GREEN PICK | '+(p.league||'Fútbol'),
-  '',
-  '⚽ '+home+' vs '+away,
-  '🗓 '+when,
-  '',
-  '📌 Mercado: '+(p.pick.market||'No especificado'),
-  '🎯 Pick: '+(p.pick.selection||'No especificado'),
-  '',
-  '📊 Cuota: '+money(p.pick.odds)+' ('+(p.pick.bookmaker||'Casa no especificada')+')',
-  '⚖️ Prob. consenso: '+money(p.pick.probability,1)+'%',
-  '📈 EV consenso: '+(Number(p.pick.ev)>=0?'+':'')+money(p.pick.ev,1)+'%',
-  '🏦 Casas comparadas: '+(p.pick.booksCount??'N/D'),
-  '',
-  '🕒 '+verified+' · Consulta de cuotas',
-  '📝 Fuente: '+(p.pick.source||'API deportiva'),
-  '',
-  '⚠️ Probabilidad basada en consenso de cuotas sin margen; no es una predicción independiente ni garantía de rentabilidad. Verifica la cuota antes de apostar.'
- ].join('\n');
+const $=id=>document.getElementById(id),KEY='crs_app_v1';
+const state={all:[],sport:'football',leagues:[],markets:[],risk:'balanced',legs:3,minProb:55,minOdds:1.5,date:''};
+function cfg(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch{return {}}}
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=(v,d=2)=>Number(v).toFixed(d);
+const base=()=>String(cfg().backendUrl||'https://carlitos-racha-sport-api.onrender.com').replace(/\/$/,'');
+function chip(label,group,value,active,disabled=false){return '<button type="button" class="crs-chip '+(active?'selected':'')+'" data-group="'+group+'" data-value="'+esc(value)+'" '+(disabled?'disabled':'')+' aria-pressed="'+active+'">'+label+'</button>'}
+function marketKey(p){return String(p.pick.market||'').toLowerCase()}
+function matchesFilters(p){
+ const market=marketKey(p),prob=Number(p.pick.probability),odds=Number(p.pick.odds);
+ if(state.leagues.length&&!state.leagues.includes(p.league))return false;
+ if(state.markets.length&&!state.markets.some(m=>market.includes(m)))return false;
+ if(prob<state.minProb||odds<state.minOdds)return false;
+ if(state.risk==='safe'&&prob<65)return false;
+ if(state.risk==='bold'&&prob<50)return false;
+ return true;
 }
-async function copyText(text){
- if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(text);return}
- const area=document.createElement('textarea');area.value=text;area.setAttribute('readonly','');area.style.position='fixed';area.style.opacity='0';document.body.appendChild(area);area.select();const ok=document.execCommand('copy');area.remove();if(!ok)throw new Error('El teléfono no permitió copiar el texto.');
+function renderCard(p){
+ const f=p.fixture||{},home=f.teams?.home?.name||'Local',away=f.teams?.away?.name||'Visitante';
+ const date=f.fixture?.date?new Date(f.fixture.date).toLocaleString('es-CL',{dateStyle:'short',timeStyle:'short',timeZone:'America/Santiago'}):'Horario no disponible';
+ return '<article class="panel predictor-pick"><div class="predictor-pick-head"><span>'+esc(p.league)+' · '+date+'</span><span class="tag good">CUOTA VERIFICADA</span></div><h3>'+esc(home)+' vs '+esc(away)+'</h3><div class="predictor-selection">'+esc(p.pick.selection)+'</div><div class="predictor-grid"><div><small>Cuota</small><b>'+num(p.pick.odds)+'</b></div><div><small>Prob. consenso</small><b>'+num(p.pick.probability,1)+'%</b></div><div><small>EV consenso</small><b class="predictor-green">+'+num(p.pick.ev,1)+'%</b></div></div><p class="muted">'+esc(p.pick.market)+' · '+esc(p.pick.bookmaker)+' · '+p.pick.booksCount+' casas</p><button type="button" class="secondary-btn" data-copy="'+p.rank+'">Copiar pick</button></article>';
 }
-function renderPick(p){
- const f=p.fixture||{},fx=f.fixture||{},home=f.teams?.home?.name||'Local',away=f.teams?.away?.name||'Visitante';
- const when=fx.date?new Date(fx.date).toLocaleString('es-CL',{dateStyle:'short',timeStyle:'short',timeZone:'America/Santiago'}):'Horario no disponible';
- return '<article class="panel predictor-pick"><div class="predictor-pick-head"><span>#'+p.rank+' · '+escapeHtml(p.league)+'</span><span class="tag good">CUOTA VERIFICADA</span></div><h3>'+escapeHtml(home)+' vs '+escapeHtml(away)+'</h3><p class="muted">'+when+'</p><div class="predictor-selection">'+escapeHtml(p.pick.selection)+'</div><div class="predictor-grid"><div><small>Cuota</small><b>'+money(p.pick.odds)+'</b></div><div><small>Prob. consenso</small><b>'+money(p.pick.probability,1)+'%</b></div><div><small>EV consenso</small><b class="predictor-green">+'+money(p.pick.ev,1)+'%</b></div></div><p class="muted">Casa: '+escapeHtml(p.pick.bookmaker)+' · '+p.pick.booksCount+' casas comparadas · '+escapeHtml(p.pick.market)+'</p><p class="predictor-source">Fuente: '+escapeHtml(p.pick.source)+' · '+new Date(p.pick.verifiedAt).toLocaleTimeString('es-CL',{timeZone:'America/Santiago'})+'</p><button type="button" class="secondary-btn copy-one" data-copy-pick="'+p.rank+'">▣ Copiar para Telegram</button></article>';
+function renderFilters(){
+ const leagues=[...new Set(state.all.map(p=>p.league))].sort();
+ $('crsLeagueChips').innerHTML=chip('Todas','league','__all',state.leagues.length===0)+leagues.map(x=>chip(esc(x),'league',x,state.leagues.includes(x))).join('');
+ const markets=[['Ganador','ganador'],['Gol 1T','gol 1t'],['Córners +7.5','córners'],['Goles +2.5','goles'],['Ambos anotan','ambos anotan']];
+ $('crsMarketChips').innerHTML=chip('Todos','market','__all',state.markets.length===0)+markets.map(([l,v])=>chip(l,'market',v,state.markets.includes(v))).join('');
+ $('crsSportChips').innerHTML=chip('Todos','sport','all',state.sport==='all')+chip('⚽ Fútbol','sport','football',state.sport==='football')+chip('🏀 Baloncesto','sport','basketball',state.sport==='basketball',true)+chip('🏈 NFL','sport','nfl',state.sport==='nfl',true);
+ $('crsMinProb').value=state.minProb;$('crsProbValue').textContent=state.minProb+'%';
+ $('crsMinOdds').value=state.minOdds;$('crsOddsValue').textContent=num(state.minOdds);
+ $('crsLegs').innerHTML=[2,3,4,5,6].map(v=>chip(String(v),'legs',String(v),state.legs===v)).join('');
+ document.querySelectorAll('[data-risk]').forEach(b=>b.classList.toggle('selected',b.dataset.risk===state.risk));
 }
+function renderResults(){
+ const picks=state.all.filter(matchesFilters).slice(0,7);
+ $('predictorResults').innerHTML=picks.length?picks.map(renderCard).join(''):'<article class="panel empty-state">SIN APUESTA. Ninguna selección disponible cumple todos los filtros elegidos. No se agregan picks débiles.</article>';
+ $('crsFilterCount').textContent=picks.length+' selecciones cumplen · '+state.all.length+' analizadas';
+ $('copyAllPicks').hidden=!picks.length;
+}
+async function copy(t){if(navigator.clipboard&&window.isSecureContext)return navigator.clipboard.writeText(t);const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}
 function mount(){
- const nav=document.querySelector('.nav-tabs'),main=document.querySelector('main.shell');
- if(!nav||!main||$('view-predictor'))return;
- let currentPicks=[];
- const tab=document.createElement('button');tab.className='nav-tab';tab.dataset.view='predictor';tab.innerHTML='<span>✦</span>Predictor';nav.appendChild(tab);
+ const nav=document.querySelector('.nav-tabs'),main=document.querySelector('main.shell');if(!nav||!main||$('view-predictor'))return;
+ const tab=document.createElement('button');tab.className='nav-tab';tab.dataset.view='predictor';tab.innerHTML='<span>✦</span>IA Creator';nav.appendChild(tab);
  const section=document.createElement('section');section.className='view';section.id='view-predictor';section.hidden=true;
- section.innerHTML='<div class="section-head"><div><p class="eyebrow">ESCANEO AUTOMÁTICO</p><h2>PREDICTOR PRO · 7 DEL DÍA</h2></div><button type="button" class="secondary-btn" id="copyAllPicks" hidden>▣ Copiar todos para Telegram</button></div><article class="panel"><p class="muted">Busca hasta 20 partidos próximos y compara mercados con al menos 3 casas de apuestas. Solo publica selecciones que superan los filtros de valor. No fuerza siete picks.</p><div class="predictor-controls"><label class="field"><span>Fecha (Chile)</span><input id="predictorDate" type="date"></label><button class="primary-btn" id="runPredictor">Generar 7 mejores</button></div><div id="predictorStatus" class="form-note">Listo para consultar el backend.</div></article><div id="predictorResults" class="predictor-results"></div><article class="panel predictor-note"><b>Transparencia del modelo</b><p class="muted">La probabilidad mostrada es el consenso de cuotas sin margen (de-vig), no una predicción independiente. El EV es una señal de comparación de precios y no demuestra rentabilidad futura. Si la API no entrega suficientes casas o mercados, el partido se descarta.</p></article>';
- const footer=main.querySelector('footer');main.insertBefore(section,footer||null);
- function show(){document.querySelectorAll('.view').forEach(v=>{v.classList.toggle('active',v.id==='view-predictor');v.hidden=v.id!=='view-predictor'});document.querySelectorAll('.nav-tab').forEach(b=>b.classList.toggle('active',b===tab));}
+ section.innerHTML='<div class="section-head"><div><p class="eyebrow">COMBINADAS A TU MEDIDA</p><h2>IA CREATOR</h2></div></div><article class="panel"><p class="muted">Elige tus filtros. El motor consulta cuotas reales disponibles y muestra solo selecciones que superan sus reglas de valor.</p><div class="crs-filter-block"><b>RIESGO</b><div class="crs-chip-row"><button data-risk="safe" class="crs-chip">Segura</button><button data-risk="balanced" class="crs-chip selected">Equilibrada</button><button data-risk="bold" class="crs-chip">Atrevida</button></div></div><div class="crs-filter-block"><b>DEPORTE · ELIGE UNO</b><div id="crsSportChips" class="crs-chip-row"></div><p class="muted">Actualmente el motor automático de valor usa fútbol. Baloncesto y NFL se activarán cuando sus cuotas y mercados estén integrados; no se mostrarán como conectados antes de eso.</p></div><div class="crs-filter-block"><b>LIGAS / TORNEOS</b><div id="crsLeagueChips" class="crs-chip-row"></div><p class="muted">Las ligas se generan desde las oportunidades devueltas por el proveedor.</p></div><div class="crs-filter-block"><b>MERCADOS CLAVE</b><div id="crsMarketChips" class="crs-chip-row"></div></div><div class="crs-filter-block"><b>SELECCIONES EN LA COMBINADA</b><div id="crsLegs" class="crs-chip-row"></div></div><div class="crs-filter-block"><label for="crsMinProb"><b>PROBABILIDAD MÍNIMA</b> <strong id="crsProbValue">55%</strong></label><input id="crsMinProb" type="range" min="45" max="85" step="1" value="55"></div><div class="crs-filter-block"><label for="crsMinOdds"><b>CUOTA MÍNIMA</b> <strong id="crsOddsValue">1.50</strong></label><input id="crsMinOdds" type="range" min="1.2" max="4" step="0.05" value="1.5"></div><div class="crs-filter-block"><label class="field"><span>FECHA DE ANÁLISIS</span><input id="predictorDate" type="date"></label></div><button class="primary-btn full" id="runPredictor">GENERAR COMBINADA IA</button><div id="predictorStatus" class="form-note">Listo para consultar cuotas reales.</div><div id="crsFilterCount" class="muted">Aún no hay selecciones analizadas.</div></article><div id="predictorResults" class="predictor-results"></div><article class="panel"><b>Transparencia</b><p class="muted">La probabilidad procede del consenso de cuotas sin margen de al menos tres casas. El motor actual evalúa los mercados disponibles en API-FOOTBALL. Las selecciones de una combinada no son necesariamente independientes; no se debe multiplicar probabilidades sin revisar correlación.</p></article>';
+ main.insertBefore(section,main.querySelector('footer')||null);
+ const show=()=>{document.querySelectorAll('.view').forEach(v=>{v.classList.toggle('active',v===section);v.hidden=v!==section});document.querySelectorAll('.nav-tab').forEach(b=>b.classList.toggle('active',b===tab))};
  tab.addEventListener('click',show);
- const date=$('predictorDate');date.value=new Date().toLocaleDateString('en-CA',{timeZone:'America/Santiago'});
- $('copyAllPicks').addEventListener('click',async()=>{if(!currentPicks.length)return;try{await copyText(currentPicks.map(pickText).join('\n\n━━━━━━━━━━━━━━━━\n\n'));$('predictorStatus').textContent='✓ '+currentPicks.length+' picks copiados. Ya puedes pegarlos directamente en tu grupo de Telegram.';}catch(e){$('predictorStatus').textContent='No se pudo copiar: '+e.message;}});
- $('predictorResults').addEventListener('click',async e=>{const b=e.target.closest('[data-copy-pick]');if(!b)return;const p=currentPicks.find(x=>String(x.rank)===b.dataset.copyPick);if(!p)return;try{await copyText(pickText(p));const old=b.textContent;b.textContent='✓ Copiado';setTimeout(()=>{b.textContent=old},1800);}catch(err){$('predictorStatus').textContent='No se pudo copiar: '+err.message;}});
- $('runPredictor').addEventListener('click',async()=>{
-  const status=$('predictorStatus'),results=$('predictorResults'),button=$('runPredictor'),copyAll=$('copyAllPicks');
-  button.disabled=true;button.textContent='Analizando…';status.textContent='Consultando partidos y cuotas verificables…';results.innerHTML='';currentPicks=[];copyAll.hidden=true;
-  try{
-   const url=baseUrl()+'/api/engine/daily?date='+encodeURIComponent(date.value);
-   const response=await fetch(url,{headers:{Accept:'application/json'}});
-   const data=await response.json();
-   if(!response.ok||!data.ok)throw new Error(data.error||'El backend no pudo generar el análisis.');
-   status.textContent='Revisados '+data.fixturesChecked+' partidos · '+data.eligibleCount+' oportunidades válidas · '+data.picks.length+' seleccionadas.';
-   currentPicks=data.picks||[];
-   if(currentPicks.length){results.innerHTML=currentPicks.map(renderPick).join('');copyAll.hidden=false;}
-   else results.innerHTML='<article class="panel empty-state">SIN APUESTA. No se encontraron mercados con tres casas, EV mínimo +3% y ventaja mínima de 2 puntos. No se inventaron selecciones.</article>';
-   if(data.shortfall)status.textContent+=' Faltan '+data.shortfall+' para completar siete; no se rellenan con picks débiles.';
-   status.textContent+=' Fecha de consulta: '+new Date(data.generatedAt).toLocaleString('es-CL',{timeZone:'America/Santiago'})+'.';
-  }catch(e){status.textContent='Error: '+e.message+'. Comprueba /api/status, la variable API_FOOTBALL_KEY y el despliegue de Render.';}
-  finally{button.disabled=false;button.textContent='Generar 7 mejores';}
+ state.date=new Date().toLocaleDateString('en-CA',{timeZone:'America/Santiago'});$('predictorDate').value=state.date;
+ renderFilters();
+ section.addEventListener('click',e=>{
+  const risk=e.target.closest('[data-risk]');if(risk){state.risk=risk.dataset.risk;renderFilters();renderResults();return}
+  const c=e.target.closest('[data-group]');if(c){const {group,value}=c.dataset;if(group==='sport'){if(value==='all'||value==='football'){state.sport=value;renderFilters()}return}
+   if(group==='league'){state.leagues=value==='__all'?[]:(state.leagues.includes(value)?state.leagues.filter(x=>x!==value):[...state.leagues,value]);}
+   if(group==='market'){state.markets=value==='__all'?[]:(state.markets.includes(value)?state.markets.filter(x=>x!==value):[...state.markets,value]);}
+   if(group==='legs')state.legs=Number(value);renderFilters();renderResults();return}
+  const cp=e.target.closest('[data-copy]');if(cp){const p=state.all.find(x=>String(x.rank)===cp.dataset.copy);if(p){const f=p.fixture||{};copy('👑 CARLITOS RACHA SPORT\n'+p.event+'\n'+p.league+'\n'+p.pick.market+': '+p.pick.selection+'\nCuota '+num(p.pick.odds)+' · Prob. '+num(p.pick.probability,1)+'% · EV +'+num(p.pick.ev,1)+'%\nFuente: '+p.pick.source).then(()=>cp.textContent='✓ Copiado')}}
  });
+ $('crsMinProb').addEventListener('input',e=>{state.minProb=Number(e.target.value);renderFilters();renderResults()});
+ $('crsMinOdds').addEventListener('input',e=>{state.minOdds=Number(e.target.value);renderFilters();renderResults()});
+ $('copyAllPicks').addEventListener('click',()=>copy(state.all.filter(matchesFilters).slice(0,7).map(p=>p.event+' | '+p.pick.market+' | '+p.pick.selection+' @ '+num(p.pick.odds)+' | Prob '+num(p.pick.probability,1)+'% | EV +'+num(p.pick.ev,1)+'%').join('\n')));
+ $('runPredictor').addEventListener('click',async()=>{
+  const btn=$('runPredictor'),status=$('predictorStatus');btn.disabled=true;btn.textContent='ANALIZANDO…';status.textContent='Consultando partidos y cuotas verificadas…';state.all=[];
+  try{const r=await fetch(base()+'/api/engine/daily?date='+encodeURIComponent($('predictorDate').value),{headers:{Accept:'application/json'}});const d=await r.json();if(!r.ok||!d.ok)throw Error(d.error||'El backend no pudo generar el análisis.');state.all=d.picks||[];status.textContent='Revisados '+d.fixturesChecked+' partidos · '+d.eligibleCount+' oportunidades válidas · fecha '+d.date+'.';renderFilters();renderResults();if(!state.all.length)status.textContent+=' El proveedor no encontró valor suficiente: SIN APUESTA.';if(d.shortfall)status.textContent+=' No se completan selecciones con picks débiles.';}
+  catch(e){status.textContent='Error: '+e.message+' Comprueba el estado del backend y la clave API en Render.';renderResults()}
+  finally{btn.disabled=false;btn.textContent='GENERAR COMBINADA IA'}
+ });
+ $('copyAllPicks').hidden=true;
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount);else mount();
 })();
