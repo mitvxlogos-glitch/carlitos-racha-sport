@@ -34,6 +34,7 @@ private val Border = Color(0xFF222630)
 private val Gold = Color(0xFFE0B84C)
 private val Green = Color(0xFF10B981)
 private val Muted = Color(0xFF9AA3B2)
+private const val DEFAULT_BACKEND = "https://carlitos-racha-sport.onrender.com"
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -44,7 +45,7 @@ class MainActivity : ComponentActivity() {
                 primary = Gold, secondary = Green, background = Bg, surface = CardBg
             )) {
                 SportsApp(
-                    initialUrl = prefs.getString("backend", "https://carlitos-racha-sport-api.onrender.com") ?: "",
+                    initialUrl = prefs.getString("backend", null)?.takeIf { it.startsWith("https://") } ?: DEFAULT_BACKEND,
                     saveUrl = { prefs.edit().putString("backend", it.trimEnd('/')).apply() }
                 )
             }
@@ -56,6 +57,7 @@ data class MatchItem(val home: String, val away: String, val league: String, val
 data class PickItem(val event: String, val market: String, val selection: String, val odds: String, val probability: String, val ev: String, val book: String)
 
 private suspend fun getJson(base: String, path: String): JSONObject = withContext(Dispatchers.IO) {
+    require(base.startsWith("https://")) { "Dirección del servidor inválida. Debe comenzar con https://." }
     val url = URL(base.trimEnd('/') + path)
     val conn = (url.openConnection() as HttpURLConnection).apply {
         requestMethod = "GET"
@@ -211,7 +213,7 @@ private fun SportsApp(initialUrl: String, saveUrl: (String) -> Unit) {
                     Text("CONFIGURACIÓN DEL SERVIDOR", color = Gold, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(8.dp))
                     OutlinedTextField(value = backend, onValueChange = { backend = it }, label = { Text("URL del backend HTTPS") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                    Button(onClick = { saveUrl(backend); status = "Configuración guardada"; message = "Dirección del servidor guardada." }, modifier = Modifier.fillMaxWidth()) { Text("Guardar servidor") }
+                    Button(onClick = { if (backend.startsWith("https://")) { saveUrl(backend); status = "Configuración guardada"; message = "Dirección del servidor guardada." } else { status = "URL inválida"; message = "Usa una dirección HTTPS válida del backend." } }, modifier = Modifier.fillMaxWidth()) { Text("Guardar servidor") }
                     Button(onClick = {
                         scope.launch {
                             loading = true
